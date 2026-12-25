@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="monetag" content="043d94be4433ec2845e2fa373b0acdf6">
+  <meta name="description" content="Watch short reels, trending videos, earn coins and share your clips on ClipNest.">
+  <meta property="og:title" content="ClipNest — Watch Reels &amp; Videos">
+  <meta property="og:description" content="Discover trending short reels and videos, earn coins while watching, and share your favorite clips.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://clipnextweb.github.io/">
   <script>
     (function () {
       "use strict";
@@ -698,12 +703,27 @@
       padding: 20px 16px;
     }
     .auth-card {
+      position: relative;
       width: 100%; max-width: 420px;
       background: var(--bg); color: var(--text);
       border-radius: 24px; border: 1px solid var(--divider);
       box-shadow: 0 20px 48px rgba(15,23,42,0.14);
       padding: 26px 22px 24px;
       display: flex; flex-direction: column; gap: 14px;
+    }
+    .auth-close-btn {
+      position: absolute; top: 10px; right: 10px;
+      width: 40px; height: 40px; border-radius: 50%; border: 0;
+      background: var(--secondary); color: var(--text);
+      font-size: 20px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .profile-meta-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .profile-signin-btn {
+      height: 34px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--primary); background: var(--primary-light);
+      color: var(--primary); font-size: 12.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
     }
     .auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
     .auth-logo {
@@ -737,9 +757,35 @@
     .auth-btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
     .auth-btn-guest { width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--divider); background: var(--secondary); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; }
     .auth-hint { font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.4; margin: -2px 0 0; }
+    .inapp-banner {
+      background: linear-gradient(135deg, rgba(24,119,242,0.12), rgba(14,165,233,0.10));
+      border: 1px solid rgba(24,119,242,0.28);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      text-align: center;
+    }
+    .inapp-banner-text { margin: 0; font-size: 12px; color: var(--text); font-weight: 600; line-height: 1.38; }
+    .auth-btn-chrome {
+      width: 100%; height: 42px; border-radius: 10px; border: 0;
+      background: linear-gradient(135deg, #1877F2, #0EA5E9);
+      color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(24,119,242,0.24);
+    }
+    .auth-email-toggle {
+      width: 100%; min-height: 40px; border: 0; background: transparent;
+      color: var(--muted); font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 10px;
+    }
+    .auth-email-toggle:hover { background: var(--secondary); color: var(--text); }
+    .auth-email-panel { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
   </style>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js" onload="this.dataset.loaded='1'"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js" onload="this.dataset.loaded='1'"></script>
+  <script defer src="https://accounts.google.com/gsi/client" onload="this.dataset.loaded='1'"></script>
 </head>
 <body>
   <!-- Loading Splash Screen -->
@@ -755,12 +801,20 @@
   <!-- Login / Create Account Gate -->
   <div class="auth-gate hidden" id="auth-gate" role="dialog" aria-modal="true" aria-label="Sign in to ClipNest">
     <div class="auth-card">
+      <button class="auth-close-btn" id="auth-close-btn" type="button" aria-label="Close sign in">×</button>
       <div class="auth-brand">
         <div class="auth-logo">
           <svg viewBox="0 0 24 24" fill="currentColor" width="30" height="30"><path d="M8 5v14l11-7z"/></svg>
         </div>
         <h2 class="auth-title">Welcome to ClipNest</h2>
-        <p class="auth-subtitle">Sign in to watch clips, earn coins &amp; boost your videos</p>
+        <p class="auth-subtitle">Watch reels, earn coins &amp; share your favorite clips</p>
+      </div>
+      <div class="inapp-banner hidden" id="inapp-browser-banner">
+        <p class="inapp-banner-text">For 1-tap Gmail login without typing a password or 2-step code, open in Chrome.</p>
+        <a class="auth-btn-chrome" id="open-in-chrome-btn" href="#">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>Open in Chrome</span>
+        </a>
       </div>
       <button class="auth-btn-google" id="auth-google-btn" type="button" aria-label="Continue with Google">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -771,29 +825,35 @@
         </svg>
         <span id="auth-google-label">Continue with Google</span>
       </button>
-      <div class="auth-divider">or sign in with email</div>
-      <div class="auth-mode-tabs">
-        <button class="auth-mode-btn active" id="auth-tab-signin" type="button">Sign In</button>
-        <button class="auth-mode-btn" id="auth-tab-signup" type="button">Create Account</button>
+      <button class="auth-btn-guest" id="auth-guest-btn" type="button">Continue as Guest (Instant Watch)</button>
+      <div class="auth-error hidden" id="auth-error"></div>
+      <div class="auth-divider">or</div>
+      <button class="auth-email-toggle" id="auth-email-toggle-btn" type="button" aria-expanded="false">
+        <span>Sign in with Email &amp; Password</span>
+        <span id="auth-email-chevron" aria-hidden="true">▾</span>
+      </button>
+      <div class="auth-email-panel hidden" id="auth-email-panel">
+        <div class="auth-mode-tabs">
+          <button class="auth-mode-btn active" id="auth-tab-signin" type="button">Sign In</button>
+          <button class="auth-mode-btn" id="auth-tab-signup" type="button">Create Account</button>
+        </div>
+        <form id="auth-form" style="display:flex;flex-direction:column;gap:10px;">
+          <div id="auth-name-group" class="hidden">
+            <label class="form-label" style="margin-top:0;" for="auth-name-input">Display Name</label>
+            <input class="form-input" id="auth-name-input" type="text" placeholder="Your name" autocomplete="name">
+          </div>
+          <div>
+            <label class="form-label" style="margin-top:0;" for="auth-email-input">Email</label>
+            <input class="form-input" id="auth-email-input" type="email" placeholder="you@gmail.com" autocomplete="email" required>
+          </div>
+          <div>
+            <label class="form-label" style="margin-top:0;" for="auth-pass-input">Password</label>
+            <input class="form-input" id="auth-pass-input" type="password" placeholder="At least 6 characters" autocomplete="current-password" required>
+          </div>
+          <button class="auth-btn-main" id="auth-submit-btn" type="submit">Sign In</button>
+        </form>
       </div>
-      <form id="auth-form" style="display:flex;flex-direction:column;gap:10px;">
-        <div id="auth-name-group" class="hidden">
-          <label class="form-label" style="margin-top:0;" for="auth-name-input">Display Name</label>
-          <input class="form-input" id="auth-name-input" type="text" placeholder="Your name" autocomplete="name">
-        </div>
-        <div>
-          <label class="form-label" style="margin-top:0;" for="auth-email-input">Email</label>
-          <input class="form-input" id="auth-email-input" type="email" placeholder="you@gmail.com" autocomplete="email" required>
-        </div>
-        <div>
-          <label class="form-label" style="margin-top:0;" for="auth-pass-input">Password</label>
-          <input class="form-input" id="auth-pass-input" type="password" placeholder="At least 6 characters" autocomplete="current-password" required>
-        </div>
-        <div class="auth-error hidden" id="auth-error"></div>
-        <button class="auth-btn-main" id="auth-submit-btn" type="submit">Sign In</button>
-      </form>
-      <button class="auth-btn-guest" id="auth-guest-btn" type="button">Continue as Guest</button>
-      <p class="auth-hint">Use your Google / Gmail account for instant sign-in &amp; profile sync.</p>
+      <p class="auth-hint">In Chrome, your saved Gmail signs in with one tap.</p>
     </div>
   </div>
 
@@ -884,7 +944,10 @@
           <h1 class="profile-name" id="profile-name">ClipNest Creator</h1>
           <div class="profile-handle" id="profile-handle">@clipnest_user</div>
           <p class="profile-bio" id="profile-bio">Sharing favorite YouTube clips &amp; Shorts on ClipNest.</p>
-          <div class="coin-balance-chip" id="profile-coin-chip">0 Coins</div>
+          <div class="profile-meta-row">
+            <div class="coin-balance-chip" id="profile-coin-chip">0 Coins</div>
+            <button class="profile-signin-btn" id="profile-signin-btn" type="button">Sign In</button>
+          </div>
           <div class="stats-grid-3">
             <div class="stat-box"><strong id="stat-posts">0</strong><span>Clips</span></div>
             <div class="stat-box"><strong id="stat-following">0</strong><span>Following</span></div>
@@ -984,7 +1047,7 @@
         <div class="setting-row hidden" id="admin-row-connection">
           <div>
             <strong>Admin Panel Connection</strong>
-            <div style="font-size:12.5px;color:var(--muted);" id="settings-admin-status">Connecting to Firebase RTDB…</div>
+            <div style="font-size:12.5px;color:var(--muted);" id="settings-admin-status">Connecting to live server…</div>
           </div>
           <button class="btn-gray" id="settings-sync-now" type="button">Sync</button>
         </div>
@@ -1286,7 +1349,7 @@
         likedIds: saved.likedIds || {}, followedIds: saved.followedIds || {}, hiddenIds: saved.hiddenIds || {},
         userPosts: saved.userPosts || [], comments: saved.comments || {},
         notifications: saved.notifications || [
-          { id: "n1", category: "COMMENT", message: "ClipNest Web is connected to your Admin Panel & Firebase servers.", time: "Just now", read: false }
+          { id: "n1", category: "COMMENT", message: "Welcome to ClipNest! Watch trending reels, earn coins & share your favorite clips.", time: "Just now", read: false }
         ],
         remotePosts: [], allPosts: [],
         adminConnected: false,
@@ -1329,6 +1392,7 @@
 
       var ADMIN_EMAIL = "shahadathosssain111@gmail.com";
       var FIREBASE_WEB_API_KEY = "AIzaSyDClVZo8IRt1sF0amz-SD3uBv1FXLOcjNg";
+      var GOOGLE_WEB_CLIENT_ID = "967832413392-p6ushnmhdjmkhfclolfuj2ekctv29arc.apps.googleusercontent.com";
       var FIREBASE_AUTH_CONFIG = {
         apiKey: FIREBASE_WEB_API_KEY,
         authDomain: "gen-lang-client-0853645500.firebaseapp.com",
@@ -2837,21 +2901,24 @@
         if (adminMetaRow) adminMetaRow.classList.toggle("hidden", !isAdmin);
         if (isAdmin) {
           document.getElementById("settings-admin-status").innerHTML = state.adminConnected
-            ? '<span class="status-dot"></span>Connected to clipnest-e05a1 RTDB'
-            : 'Offline / waiting for Firebase RTDB';
+            ? '<span class="status-dot"></span>Connected to live server'
+            : 'Offline / retrying connection';
           var slotCount = Object.keys(state.adSlots).length;
           document.getElementById("settings-slots-status").textContent =
             state.dynamicServers.length + " dynamic server(s) • " + slotCount + " ad slot(s) • " + state.adminAdScripts.length + " script(s) • " + state.promotedVideos.length + " promoted";
         }
         var accInfo = document.getElementById("settings-account-info");
         var authBtn = document.getElementById("settings-auth-btn");
+        var profSignInBtn = document.getElementById("profile-signin-btn");
         if (state.authUser && state.authUser.provider === "firebase" && state.authUser.email) {
           var methodLabel = state.authUser.authMethod === "google" ? "Google • " : "";
           if (accInfo) accInfo.textContent = methodLabel + state.authUser.email;
           if (authBtn) authBtn.textContent = "Sign Out";
+          if (profSignInBtn) profSignInBtn.classList.add("hidden");
         } else {
           if (accInfo) accInfo.textContent = "Guest mode";
           if (authBtn) authBtn.textContent = "Sign In";
+          if (profSignInBtn) profSignInBtn.classList.remove("hidden");
         }
 
         document.getElementById("settings-video-limit").textContent =
@@ -2919,7 +2986,14 @@
       function syncLangChips() {
         document.querySelectorAll("#lang-strip .lang-chip").forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-lang") === state.lang); });
       }
-      function renderAll() { syncLangChips(); renderHomeFeed(); renderNotifications(); renderProfile(); }
+      function renderAll() {
+        syncLangChips();
+        renderHomeFeed();
+        renderNotifications();
+        renderProfile();
+        var psb = document.getElementById("profile-signin-btn");
+        if (psb) psb.classList.toggle("hidden", Boolean(state.authUser && state.authUser.provider === "firebase" && state.authUser.email));
+      }
 
       function manualRefresh() {
         document.getElementById("refresh-bar").classList.remove("hidden");
@@ -3162,13 +3236,113 @@
         authSubmitBtn.textContent = mode === "signup" ? "Create Account" : "Sign In";
         authError.classList.add("hidden");
       }
+      var inAppBanner = document.getElementById("inapp-browser-banner");
+      var openInChromeBtn = document.getElementById("open-in-chrome-btn");
+      var authEmailToggleBtn = document.getElementById("auth-email-toggle-btn");
+      var authEmailPanel = document.getElementById("auth-email-panel");
+      var authEmailChevron = document.getElementById("auth-email-chevron");
+      var gisInitialized = false;
+
+      function isInAppBrowser() {
+        var ua = navigator.userAgent || "";
+        return /\b(FBAN|FBAV|FB_IAB|Messenger|Instagram|WhatsApp|imo|IMWebView|Line|Telegram|MicroMessenger|wv)\b/i.test(ua) ||
+          (/Android/i.test(ua) && /Version\/\d+\.\d+/i.test(ua) && !/Chrome\/\d+/i.test(ua));
+      }
+      function isAndroidDevice() {
+        return /Android/i.test(navigator.userAgent || "");
+      }
+      function buildChromeIntentUrl() {
+        var fullUrl = window.location.href;
+        var cleanUrl = fullUrl.replace(/^https?:\/\//i, "");
+        return "intent://" + cleanUrl + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(fullUrl) + ";end";
+      }
+      if (inAppBanner && isInAppBrowser()) {
+        inAppBanner.classList.remove("hidden");
+        if (openInChromeBtn) {
+          if (isAndroidDevice()) {
+            openInChromeBtn.href = buildChromeIntentUrl();
+          } else {
+            openInChromeBtn.href = window.location.href;
+            openInChromeBtn.onclick = function (e) {
+              e.preventDefault();
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(window.location.href).catch(function () {});
+              }
+              showToast("Link copied — paste it in Safari or Chrome for 1-tap login.");
+            };
+          }
+        }
+      }
+      if (authEmailToggleBtn && authEmailPanel) {
+        authEmailToggleBtn.onclick = function () {
+          var willShow = authEmailPanel.classList.contains("hidden");
+          authEmailPanel.classList.toggle("hidden", !willShow);
+          authEmailToggleBtn.setAttribute("aria-expanded", willShow ? "true" : "false");
+          if (authEmailChevron) authEmailChevron.textContent = willShow ? "▴" : "▾";
+        };
+      }
+
+      function handleGoogleCredentialToken(idToken) {
+        if (!idToken) return;
+        authError.classList.add("hidden");
+        if (authGoogleBtn) authGoogleBtn.disabled = true;
+        if (authGoogleLabel) authGoogleLabel.textContent = "Signing in…";
+        ensureFirebaseAuth().then(function (auth) {
+          var credential = window.firebase.auth.GoogleAuthProvider.credential(idToken);
+          return auth.signInWithCredential(credential);
+        }).then(function (result) {
+          if (result && result.user) {
+            applyAuthenticatedUser(result.user, "google");
+          }
+        }).catch(function (err) {
+          var code = (err && (err.code || err.message)) || "";
+          authError.textContent = formatAuthError(code);
+          authError.classList.remove("hidden");
+        }).finally(function () {
+          if (authGoogleBtn) authGoogleBtn.disabled = false;
+          if (authGoogleLabel) authGoogleLabel.textContent = "Continue with Google";
+        });
+      }
+
+      function initGoogleOneTap(autoPrompt) {
+        if (isInAppBrowser()) return;
+        if (window.location.protocol !== "https:" && window.location.protocol !== "http:") return;
+        var ready = (window.google && window.google.accounts && window.google.accounts.id)
+          ? Promise.resolve()
+          : loadScriptOnce("https://accounts.google.com/gsi/client");
+        ready.then(function () {
+          if (!(window.google && window.google.accounts && window.google.accounts.id)) return;
+          if (!gisInitialized) {
+            window.google.accounts.id.initialize({
+              client_id: GOOGLE_WEB_CLIENT_ID,
+              callback: function (resp) {
+                if (resp && resp.credential) handleGoogleCredentialToken(resp.credential);
+              },
+              auto_select: false,
+              cancel_on_tap_outside: true,
+              use_fedcm_for_prompt: true
+            });
+            gisInitialized = true;
+          }
+          if (autoPrompt && !state.authUser) {
+            try { window.google.accounts.id.prompt(); } catch (_) {}
+          }
+        }).catch(function () {});
+      }
+
       function openAuthGate() {
         authGate.classList.remove("hidden");
         document.body.style.overflow = "hidden";
+        initGoogleOneTap(true);
       }
       function closeAuthGate() {
         authGate.classList.add("hidden");
         document.body.style.overflow = "";
+        try {
+          if (window.google && window.google.accounts && window.google.accounts.id) {
+            window.google.accounts.id.cancel();
+          }
+        } catch (_) {}
       }
       function formatAuthError(code) {
         var c = String(code || "");
@@ -3178,14 +3352,17 @@
         if (c.indexOf("EMAIL_EXISTS") !== -1) return "An account with this email already exists.";
         if (c.indexOf("WEAK_PASSWORD") !== -1) return "Password must be at least 6 characters.";
         if (c.indexOf("INVALID_EMAIL") !== -1) return "Please enter a valid email address.";
+        if (c.indexOf("disallowed_useragent") !== -1) {
+          return "This in-app browser blocks direct Gmail login. Tap Open in Chrome above or Continue as Guest.";
+        }
         if (c.indexOf("auth/popup-closed-by-user") !== -1 || c.indexOf("auth/cancelled-popup-request") !== -1) {
           return "Google sign-in was cancelled. Tap Continue with Google to try again.";
         }
         if (c.indexOf("auth/unauthorized-domain") !== -1) {
-          return "Add \"" + (window.location.hostname || "this domain") + "\" to Firebase Console → Authentication → Authorized domains, or continue as Guest.";
+          return "Google sign-in is not authorized for \"" + (window.location.hostname || "this domain") + "\" yet. Tap Continue as Guest to watch.";
         }
         if (c.indexOf("auth/operation-not-allowed") !== -1 || c.indexOf("OPERATION_NOT_ALLOWED") !== -1 || c.indexOf("CONFIGURATION_NOT_FOUND") !== -1) {
-          return "This sign-in method is not enabled in Firebase Auth yet. Enable it in Firebase Console or continue as Guest.";
+          return "This sign-in method is currently unavailable. Tap Continue as Guest to watch.";
         }
         if (c.indexOf("auth/network-request-failed") !== -1 || c.indexOf("AUTH_SDK_UNAVAILABLE") !== -1) {
           return "Could not connect to Google Sign-In. Check your internet connection or continue as Guest.";
@@ -3196,6 +3373,15 @@
       if (authGoogleBtn) {
         authGoogleBtn.onclick = function () {
           authError.classList.add("hidden");
+          if (isInAppBrowser()) {
+            if (isAndroidDevice()) {
+              window.location.href = buildChromeIntentUrl();
+              return;
+            }
+            authError.textContent = "In-app browsers require password & 2-step check. Open this link in Chrome or tap Continue as Guest.";
+            authError.classList.remove("hidden");
+            return;
+          }
           authGoogleBtn.disabled = true;
           if (authGoogleLabel) authGoogleLabel.textContent = "Opening Google Sign-In…";
           ensureFirebaseAuth().then(function (auth) {
@@ -3237,6 +3423,20 @@
         }, 300);
       }
 
+      var authCloseBtn = document.getElementById("auth-close-btn");
+      if (authCloseBtn) authCloseBtn.onclick = function () { closeAuthGate(); };
+      if (authGate) {
+        authGate.onclick = function (e) {
+          if (e.target === authGate) closeAuthGate();
+        };
+      }
+      var profileSignInBtn = document.getElementById("profile-signin-btn");
+      if (profileSignInBtn) {
+        profileSignInBtn.onclick = function () {
+          setAuthMode("signin");
+          openAuthGate();
+        };
+      }
       document.getElementById("auth-tab-signin").onclick = function () { setAuthMode("signin"); };
       document.getElementById("auth-tab-signup").onclick = function () { setAuthMode("signup"); };
       document.getElementById("auth-guest-btn").onclick = function () {
@@ -3338,8 +3538,10 @@
       function finishSplash() {
         if (!splashEl || splashEl.classList.contains("fade-out")) return;
         splashEl.classList.add("fade-out");
-        if (!state.authUser && !initialChannelUser) {
-          openAuthGate();
+        // Never block visitors from imo / TikTok / Facebook / WhatsApp with a forced login wall.
+        // In regular Chrome, offer non-blocking Google One Tap silently after the feed appears.
+        if (!state.authUser && !initialChannelUser && !isInAppBrowser()) {
+          setTimeout(function () { initGoogleOneTap(true); }, 900);
         }
         setTimeout(function () { if (splashEl && splashEl.parentNode) splashEl.classList.add("hidden"); }, 420);
       }
