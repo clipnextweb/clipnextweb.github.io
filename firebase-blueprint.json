@@ -1,0 +1,247 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "ClipNest creator profile metadata scoped to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the profile owner." },
+        "username": { "type": "string", "description": "Unique lowercase public handle (3-30 chars, a-z0-9_)." },
+        "displayName": { "type": "string", "description": "Creator channel or display name (1-60 chars)." },
+        "bio": { "type": "string", "description": "Short creator bio (0-240 chars)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL (<=500 chars)." },
+        "coverUrl": { "type": "string", "description": "Optional profile cover banner URL (<=500 chars)." },
+        "monetag_meta": { "type": "string", "description": "Sanitized Monetag <meta> verification tag (empty or <=512 chars)." },
+        "adsterra_meta": { "type": "string", "description": "Sanitized Adsterra <meta> verification tag (empty or <=512 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on profile creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last profile update." }
+      },
+      "required": ["userId", "username", "displayName", "bio", "monetag_meta", "adsterra_meta", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public creator channel lookup keyed by unique lowercase username for Spark-plan /u/{username} verification.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the channel owner." },
+        "username": { "type": "string", "description": "Unique lowercase handle matching the document ID." },
+        "displayName": { "type": "string", "description": "Creator channel display name (1-60 chars)." },
+        "bio": { "type": "string", "description": "Creator channel bio (0-240 chars)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL (<=500 chars)." },
+        "monetag_meta": { "type": "string", "description": "Sanitized Monetag <meta> verification tag (empty or <=512 chars)." },
+        "adsterra_meta": { "type": "string", "description": "Sanitized Adsterra <meta> verification tag (empty or <=512 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on public profile creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last public profile update." }
+      },
+      "required": ["ownerId", "username", "displayName", "bio", "monetag_meta", "adsterra_meta", "createdAt", "updatedAt"]
+    },
+    "PublicChannelVideo": {
+      "title": "PublicChannelVideo",
+      "description": "Publicly visible video entry for a creator's /u/{username} channel page.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Referenced VideoPost document ID." },
+        "ownerId": { "type": "string", "description": "UID of the creator who owns this video." },
+        "authorUsername": { "type": "string", "description": "Creator lowercase handle." },
+        "authorName": { "type": "string", "description": "Creator display name." },
+        "caption": { "type": "string", "description": "Video caption (0-500 chars)." },
+        "youtubeUrl": { "type": "string", "description": "YouTube watch or Shorts URL." },
+        "youtubeVideoId": { "type": "string", "description": "Validated YouTube video ID." },
+        "postType": { "type": "string", "enum": ["VIDEO", "SHORT", "THUMBNAIL"], "description": "Clip format." },
+        "visibility": { "type": "string", "enum": ["public"], "description": "Public visibility marker." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when shared." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["postId", "ownerId", "authorUsername", "authorName", "caption", "youtubeUrl", "youtubeVideoId", "postType", "visibility", "createdAt", "updatedAt"]
+    },
+    "LikedPost": {
+      "title": "LikedPost",
+      "description": "Tracks posts liked by a user to prevent duplicate likes.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Referenced VideoPost document ID." },
+        "userId": { "type": "string", "description": "User UID who liked the post." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when liked." }
+      },
+      "required": ["postId", "userId", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "User notification triggered by video comments, mentions, likes, or shares.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "description": "UID of the user receiving the notification." },
+        "actorId": { "type": "string", "description": "UID of the user who triggered the notification." },
+        "actorName": { "type": "string", "description": "Display name of the actor." },
+        "actorPhotoUrl": { "type": "string", "description": "Optional avatar URL of the actor." },
+        "postId": { "type": "string", "description": "Related VideoPost document ID, or empty string for FOLLOW notifications." },
+        "postCaption": { "type": "string", "description": "Snippet of the related post caption." },
+        "category": { "type": "string", "enum": ["COMMENT", "MENTION", "LIKE", "SHARE", "FOLLOW"], "description": "Notification filter category." },
+        "message": { "type": "string", "description": "Notification summary message." },
+        "hasBeenRead": { "type": "boolean", "description": "Whether the notification has been opened." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when notification was created." }
+      },
+      "required": ["recipientId", "actorId", "actorName", "postId", "postCaption", "category", "message", "hasBeenRead", "createdAt"]
+    },
+    "FollowRelation": {
+      "title": "FollowRelation",
+      "description": "Directional follow and mutual friendship relation keyed by followerId_targetId.",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string", "description": "UID of the user following the creator." },
+        "targetId": { "type": "string", "description": "UID of the creator being followed." },
+        "followerName": { "type": "string", "description": "Display name of the follower." },
+        "followerPhotoUrl": { "type": "string", "description": "Optional avatar URL of the follower." },
+        "targetName": { "type": "string", "description": "Display name of the followed creator." },
+        "targetPhotoUrl": { "type": "string", "description": "Optional avatar URL of the followed creator." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when followed." }
+      },
+      "required": ["followerId", "targetId", "followerName", "targetName", "createdAt"]
+    },
+    "VideoPost": {
+      "title": "VideoPost",
+      "description": "Shared YouTube video, Short, or thumbnail post in ClipNest.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "UID of the creator who shared the post." },
+        "authorName": { "type": "string", "description": "Creator display name." },
+        "authorPhotoUrl": { "type": "string", "description": "Optional creator avatar URL." },
+        "authorUsername": { "type": "string", "description": "Optional creator lowercase handle." },
+        "caption": { "type": "string", "description": "Post caption text (0-500 chars)." },
+        "youtubeUrl": { "type": "string", "description": "Original submitted YouTube link." },
+        "youtubeVideoId": { "type": "string", "description": "Validated YouTube video ID used in safe embed player." },
+        "postType": { "type": "string", "enum": ["VIDEO", "SHORT", "THUMBNAIL"], "description": "Format category for feed and profile tabs." },
+        "visibility": { "type": "string", "enum": ["public", "hidden"], "description": "Feed visibility marker; hidden automatically when reported/claimed." },
+        "hiddenReason": { "type": "string", "enum": ["COPYRIGHT", "REPORT"], "description": "Auto-hide trigger reason when hidden by moderation/report." },
+        "reportCount": { "type": "integer", "description": "Number of user reports/copyright claims submitted against this post." },
+        "viewCount": { "type": "integer", "description": "Unique session view count." },
+        "likeCount": { "type": "integer", "description": "Total likes." },
+        "commentCount": { "type": "integer", "description": "Total comments." },
+        "shareCount": { "type": "integer", "description": "Total shares." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when shared." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["authorId", "authorName", "caption", "youtubeUrl", "youtubeVideoId", "postType", "visibility", "viewCount", "likeCount", "commentCount", "shareCount", "createdAt", "updatedAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "User comment on a VideoPost.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Parent VideoPost ID." },
+        "authorId": { "type": "string", "description": "UID of commenter." },
+        "authorName": { "type": "string", "description": "Commenter display name." },
+        "authorPhotoUrl": { "type": "string", "description": "Optional commenter avatar URL." },
+        "text": { "type": "string", "description": "Comment body (1-500 chars)." },
+        "postVisibility": { "type": "string", "enum": ["public"], "description": "Denormalized visibility from parent post." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when posted." }
+      },
+      "required": ["postId", "authorId", "authorName", "text", "postVisibility", "createdAt"]
+    },
+    "AdminMetaSettings": {
+      "title": "AdminMetaSettings",
+      "description": "Universal site ownership verification <meta> tags managed by verified Admin APK for Spark-plan auto-injection into <head>.",
+      "type": "object",
+      "properties": {
+        "meta_tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of sanitized <meta name=\"...\" content=\"...\"> or <meta http-equiv=\"...\" content=\"...\"> tags (up to 20)."
+        },
+        "updatedBy": { "type": "string", "description": "Verified admin Gmail address that last updated the universal meta tags." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the last universal meta tag update." }
+      },
+      "required": ["meta_tags", "updatedBy", "updatedAt"]
+    },
+    "ViewReceipt": {
+      "title": "ViewReceipt",
+      "description": "Immutable per-user unique view receipt proving genuine watch time (>=5s) to stop view farming.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Parent VideoPost ID." },
+        "viewerId": { "type": "string", "description": "UID of the viewer (must match document ID and request.auth.uid)." },
+        "watchDurationMs": { "type": "integer", "description": "Attentive playback duration in milliseconds (>= 5000)." },
+        "deviceHash": { "type": "string", "description": "Anonymized SHA-256 hardware fingerprint hash." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when view was credited." }
+      },
+      "required": ["postId", "viewerId", "watchDurationMs", "deviceHash", "createdAt"]
+    },
+    "ShareReceipt": {
+      "title": "ShareReceipt",
+      "description": "Immutable per-user unique share receipt ensuring at most 1 share credit per account per video.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Parent VideoPost ID." },
+        "sharerId": { "type": "string", "description": "UID of the sharer (must match document ID and request.auth.uid)." },
+        "deviceHash": { "type": "string", "description": "Anonymized SHA-256 hardware fingerprint hash." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when share was credited." }
+      },
+      "required": ["postId", "sharerId", "deviceHash", "createdAt"]
+    },
+    "RateLimitLedger": {
+      "title": "RateLimitLedger",
+      "description": "Server-enforced per-user cooldown and daily cap ledger for view, like, comment, and share actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "enum": ["view", "like", "comment", "share"], "description": "Rate-limited engagement type." },
+        "lastPostId": { "type": "string", "description": "Last VideoPost ID engaged." },
+        "lastTargetId": { "type": "string", "description": "Related target ID (e.g., commentId or postId)." },
+        "lastDeviceHash": { "type": "string", "description": "Anonymized SHA-256 hardware fingerprint hash." },
+        "dailyCount": { "type": "integer", "description": "Actions performed in the current 24h rolling window." },
+        "windowStartAt": { "type": "string", "format": "date-time", "description": "Start timestamp of current 24h window." },
+        "lastActionAt": { "type": "string", "format": "date-time", "description": "Timestamp of most recent action for cooldown verification." }
+      },
+      "required": ["action", "lastPostId", "lastTargetId", "lastDeviceHash", "dailyCount", "windowStartAt", "lastActionAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document owned by userId."
+    },
+    "/users/{userId}/likedPosts/{postId}": {
+      "schema": { "$ref": "#/entities/LikedPost" },
+      "description": "Posts liked by userId."
+    },
+    "/users/{userId}/rate_limits/{action}": {
+      "schema": { "$ref": "#/entities/RateLimitLedger" },
+      "description": "Per-user anti-farming cooldown and daily cap ledger for view, like, comment, and share."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Notifications belonging to userId ordered newest-first."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/FollowRelation" },
+      "description": "Follow relationships and mutual friendships between ClipNest creators."
+    },
+    "/public_profiles/{username}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public creator channel metadata and sanitized Monetag/Adsterra meta tags keyed by unique username."
+    },
+    "/public_profiles/{username}/videos/{postId}": {
+      "schema": { "$ref": "#/entities/PublicChannelVideo" },
+      "description": "Publicly readable creator videos displayed on /u/{username} Firebase Hosting page."
+    },
+    "/app_settings/admin_meta": {
+      "schema": { "$ref": "#/entities/AdminMetaSettings" },
+      "description": "Universal site meta tags published by verified admin for <head> injection on the public Spark hosting domain."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/VideoPost" },
+      "description": "Public ClipNest video posts and Shorts."
+    },
+    "/posts/{postId}/views/{viewerId}": {
+      "schema": { "$ref": "#/entities/ViewReceipt" },
+      "description": "Unique per-user view receipts enforcing max 1 view credit per account per video."
+    },
+    "/posts/{postId}/shares/{sharerId}": {
+      "schema": { "$ref": "#/entities/ShareReceipt" },
+      "description": "Unique per-user share receipts enforcing max 1 share credit per account per video."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments on a ClipNest video post."
+    }
+  }
+}

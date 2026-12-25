@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Redirecting — ClipNest</title>
+  <script>
+    (function () {
+      var path = window.location.pathname || "";
+      var match = path.match(/^(.*)\/u\/([a-z0-9_]{3,30})\/?$/i);
+      if (match) {
+        var base = match[1] || "";
+        var username = match[2].toLowerCase();
+        window.location.replace(base + "/?u=" + encodeURIComponent(username));
+        return;
+      }
+      var parts = path.split("/").filter(Boolean);
+      var target = parts.length > 1 ? "/" + parts[0] + "/" : "/";
+      window.location.replace(target);
+    })();
+  </script>
+</head>
+<body>
+  <p>Redirecting to ClipNest…</p>
+</body>
+</html>

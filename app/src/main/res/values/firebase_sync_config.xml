@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="shared_firebase_api_key" translatable="false">AIzaSyDBA5XxkeCMviHJ5anNRudobj0HuoVOY9k</string>
+    <string name="shared_firebase_auth_domain" translatable="false">clipnest-e05a1.firebaseapp.com</string>
+    <string name="shared_firebase_database_url" translatable="false">https://clipnest-e05a1-default-rtdb.firebaseio.com</string>
+    <string name="shared_firebase_project_id" translatable="false">clipnest-e05a1</string>
+    <string name="shared_firebase_storage_bucket" translatable="false">clipnest-e05a1.firebasestorage.app</string>
+    <string name="shared_firebase_sender_id" translatable="false">32918469180</string>
+    <string name="shared_firebase_app_id" translatable="false">1:32918469180:web:9a27df5264b4e298f7e139</string>
+    <string name="shared_firebase_measurement_id" translatable="false">G-Q2PTZYKRG4</string>
+</resources>

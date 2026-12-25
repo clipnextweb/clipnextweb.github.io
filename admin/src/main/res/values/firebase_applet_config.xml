@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_project_id" translatable="false">gen-lang-client-0853645500</string>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-clipnest-48f30c84-fa4c-429c-a2b2-7024042054b3</string>
+    <string name="firestore_api_key" translatable="false">AIzaSyDClVZo8IRt1sF0amz-SD3uBv1FXLOcjNg</string>
+    <string name="firestore_app_id" translatable="false">1:967832413392:android:d5125fe3c89885d6326ad5</string>
+    <string name="firestore_storage_bucket" translatable="false">gen-lang-client-0853645500.firebasestorage.app</string>
+    <string name="firestore_sender_id" translatable="false">967832413392</string>
+    <string name="default_web_client_id" translatable="false">967832413392-p6ushnmhdjmkhfclolfuj2ekctv29arc.apps.googleusercontent.com</string>
+    <string name="admin_allowed_email" translatable="false">shahadathosssain111@gmail.com</string>
+    <string name="public_hosting_base_url" translatable="false">https://clipnest-e05a1.web.app</string>
+</resources>

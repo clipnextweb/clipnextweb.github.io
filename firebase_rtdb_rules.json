@@ -1,0 +1,122 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "clipnest": {
+      "ad_slots": {
+        ".read": true,
+        ".write": true
+      },
+      "admin_ad_scripts": {
+        ".read": true,
+        ".write": true
+      },
+      "dynamic_servers": {
+        ".read": true,
+        ".write": true
+      },
+      "admin_meta": {
+        ".read": true,
+        ".write": true
+      },
+      "video_control": {
+        ".read": true,
+        ".write": true
+      },
+      "user_ad_control": {
+        ".read": true,
+        ".write": true
+      },
+      "cache_control": {
+        ".read": true,
+        ".write": true
+      },
+      "video_promote": {
+        ".read": true,
+        ".write": true
+      },
+      "meta_tag_control": {
+        ".read": true,
+        ".write": true
+      },
+      "coin_boost_control": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['enabled', 'secondsPerCoin', 'coinsPerBoostStep', 'boostMinutesPerStep', 'directLinkBoostMinutes']) && newData.child('enabled').isBoolean() && newData.child('secondsPerCoin').isNumber() && newData.child('secondsPerCoin').val() >= 10 && newData.child('secondsPerCoin').val() <= 600 && newData.child('coinsPerBoostStep').isNumber() && newData.child('coinsPerBoostStep').val() >= 1 && newData.child('coinsPerBoostStep').val() <= 500 && newData.child('boostMinutesPerStep').isNumber() && newData.child('boostMinutesPerStep').val() >= 5 && newData.child('boostMinutesPerStep').val() <= 1440 && newData.child('directLinkBoostMinutes').isNumber() && newData.child('directLinkBoostMinutes').val() >= 5 && newData.child('directLinkBoostMinutes').val() <= 720"
+      },
+      "direct_links": {
+        ".read": true,
+        ".write": true,
+        "$linkId": {
+          ".validate": "!newData.exists() || (newData.hasChild('url') && newData.child('url').isString() && (newData.child('url').val().beginsWith('https://') || newData.child('url').val().beginsWith('http://')) && newData.child('url').val().length >= 10 && newData.child('url').val().length <= 500)"
+        }
+      },
+      "user_coins": {
+        ".read": true,
+        ".write": true,
+        "$uid": {
+          ".validate": "newData.hasChildren(['coins', 'lastEarnedAt']) && newData.child('coins').isNumber() && newData.child('coins').val() >= 0 && newData.child('coins').val() <= 1000000 && (newData.child('coins').val() % 1) == 0 && newData.child('lastEarnedAt').isNumber() && newData.child('lastEarnedAt').val() <= now + 5000 && ((!data.exists() && newData.child('coins').val() == 0) || (data.exists() && (newData.child('coins').val() <= data.child('coins').val() || (newData.child('coins').val() == data.child('coins').val() + 1 && now >= data.child('lastEarnedAt').val() + 10000))))"
+        }
+      },
+      "boosted_videos": {
+        ".read": true,
+        ".write": true,
+        "$boostId": {
+          ".validate": "!newData.exists() || (newData.hasChildren(['youtubeVideoId', 'boostExpiresAtMs']) && newData.child('youtubeVideoId').isString() && newData.child('youtubeVideoId').val().length >= 6 && newData.child('youtubeVideoId').val().length <= 20 && newData.child('boostExpiresAtMs').isNumber() && newData.child('boostExpiresAtMs').val() >= 0 && newData.child('boostExpiresAtMs').val() <= now + 604800000)"
+        }
+      },
+      "config_meta": {
+        ".read": true,
+        ".write": true
+      },
+      "rr_counter": {
+        ".read": true,
+        ".write": true
+      },
+      "posts": {
+        ".read": true,
+        ".write": true
+      },
+      "post_views": {
+        ".read": true,
+        ".write": true
+      },
+      "post_likes": {
+        ".read": true,
+        ".write": true
+      },
+      "user_likes": {
+        ".read": true,
+        ".write": true
+      },
+      "post_comments": {
+        ".read": true,
+        ".write": true
+      },
+      "post_shares": {
+        ".read": true,
+        ".write": true
+      },
+      "reports": {
+        ".read": true,
+        ".write": true
+      },
+      "users": {
+        ".read": true,
+        ".write": true
+      },
+      "public_profiles": {
+        ".read": true,
+        ".write": true
+      },
+      "moderation": {
+        ".read": true,
+        ".write": true
+      },
+      "$other": {
+        ".read": false,
+        ".write": false
+      }
+    }
+  }
+}

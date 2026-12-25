@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClipNest Admin</string>
+    <string name="admin_header_title">Admin Ad Slots</string>
+    <string name="admin_header_subtitle">Only ad slots render via WebView</string>
+    <string name="ad_slot_card_section">Ad Slot Card</string>
+    <string name="meta_verify_card_title">Meta Verify</string>
+    <string name="meta_verify_section_title">Universal Site Meta Verification</string>
+    <string name="meta_verify_input_label">Paste &lt;meta&gt; Tag</string>
+    <string name="video_control_card_title">Video Control</string>
+    <string name="video_control_subtitle">প্রতিদিন একজন ইউজার কতটি এম্বেড লিংক শেয়ার করতে পারবে (১টি, ২টি, ৩টি ইত্যাদি) তা নিয়ন্ত্রণ করুন</string>
+    <string name="video_promote_card_title">ভিডিও প্রমোট</string>
+    <string name="video_promote_subtitle">প্লাস (+) বাটনে চাপ দিয়ে যত খুশি বক্স তৈরি করুন এবং ইউজারের ভিডিও লিংক দিয়ে সবার ফিডে প্রমোট করুন</string>
+    <string name="cache_control_card_title">কেসিং (Caching)</string>
+    <string name="cache_control_subtitle">কত মিনিট পর পর কেসিং হবে এবং প্রতিটি কেসে সার্ভার থেকে কতটি ডাটা রিড করে আনবে তা কন্ট্রোল করুন</string>
+    <string name="user_ad_control_card_title">ইউজার এড কন্ট্রোল</string>
+    <string name="user_ad_control_subtitle">লং ভিডিও এবং রিল ভিডিওতে কত সেকেন্ড বা মিনিট পর ইউজার এড শো হবে তা কন্ট্রোল করুন</string>
+    <string name="report_delete_card_title">ইউজার ভিডিও রিপোর্ট ডিলিট আইডি</string>
+    <string name="report_delete_card_subtitle">ভিডিও ডিলিট, ইউজার আইডি ডিলিট ও ইউজার এড ডিলিট কারণসহ নিয়ন্ত্রণ করুন</string>
+    <string name="meta_tag_control_card_title">মেটা ট্যাগ কন্ট্রোল</string>
+    <string name="meta_tag_control_subtitle">ইউজার অ্যাপে মেটা ট্যাগ বক্সগুলো অন/অফ করুন এবং প্রতিদিন কয়বার মেটা ট্যাগ সেভ করা যাবে তা কন্ট্রোল করুন</string>
+    <string name="coin_boost_card_title">কয়েন ও ভিডিও বোস্ট কন্ট্রোল</string>
+    <string name="coin_boost_card_subtitle">কত সেকেন্ডে ১ কয়েন জমা হবে, কয়টি কয়েনে কত মিনিট/ঘণ্টা বোস্ট হবে এবং এড দেখে কত মিনিট বোস্ট পাবে তা নিয়ন্ত্রণ করুন</string>
+    <string name="direct_link_card_title">ডাইরেক্ট লিংক</string>
+    <string name="direct_link_card_subtitle">প্লাস (+) বাটনে চাপ দিয়ে যেকোনো এড কোম্পানির ডাইরেক্ট লিংক সেভ করুন — ইউজাররা এড দেখে ভিডিও বোস্টে চাপ দিলে এই লিংক ওপেন হবে</string>
+</resources>

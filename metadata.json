@@ -1,0 +1,6 @@
+{
+  "name": "ClipNest",
+  "description": "Social video feed app with Shorts, embedded YouTube player, real-time notifications, and creator profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

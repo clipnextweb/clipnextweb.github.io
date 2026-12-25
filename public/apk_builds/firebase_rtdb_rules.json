@@ -1,0 +1,96 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "clipnest": {
+      "ad_slots": {
+        ".read": true,
+        ".write": true
+      },
+      "admin_ad_scripts": {
+        ".read": true,
+        ".write": true
+      },
+      "dynamic_servers": {
+        ".read": true,
+        ".write": true
+      },
+      "admin_meta": {
+        ".read": true,
+        ".write": true
+      },
+      "video_control": {
+        ".read": true,
+        ".write": true
+      },
+      "user_ad_control": {
+        ".read": true,
+        ".write": true
+      },
+      "cache_control": {
+        ".read": true,
+        ".write": true
+      },
+      "video_promote": {
+        ".read": true,
+        ".write": true
+      },
+      "meta_tag_control": {
+        ".read": true,
+        ".write": true
+      },
+      "config_meta": {
+        ".read": true,
+        ".write": true
+      },
+      "rr_counter": {
+        ".read": true,
+        ".write": true
+      },
+      "posts": {
+        ".read": true,
+        ".write": true
+      },
+      "post_views": {
+        ".read": true,
+        ".write": true
+      },
+      "post_likes": {
+        ".read": true,
+        ".write": true
+      },
+      "user_likes": {
+        ".read": true,
+        ".write": true
+      },
+      "post_comments": {
+        ".read": true,
+        ".write": true
+      },
+      "post_shares": {
+        ".read": true,
+        ".write": true
+      },
+      "reports": {
+        ".read": true,
+        ".write": true
+      },
+      "users": {
+        ".read": true,
+        ".write": true
+      },
+      "public_profiles": {
+        ".read": true,
+        ".write": true
+      },
+      "moderation": {
+        ".read": true,
+        ".write": true
+      },
+      "$other": {
+        ".read": false,
+        ".write": false
+      }
+    }
+  }
+}
