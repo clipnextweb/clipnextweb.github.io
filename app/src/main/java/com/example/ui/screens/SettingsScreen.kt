@@ -65,6 +65,8 @@ import com.example.R
 import com.example.data.AppSettings
 import com.example.data.MetaTagControlConfig
 import com.example.data.MetaTagValidator
+import com.example.ui.components.RewardClaimDetailScreen
+import com.example.ui.components.RewardClaimSettingsCard
 import com.example.ui.theme.ClipNestBackground
 import com.example.ui.theme.ClipNestBadge
 import com.example.ui.theme.ClipNestDivider
@@ -83,6 +85,13 @@ fun SettingsScreen(
   savedAdsterraMeta: String,
   metaTagControl: MetaTagControlConfig = MetaTagControlConfig(),
   todayMetaSavesUsed: Int = 0,
+  followerCount: Long = 0L,
+  userId: String = "",
+  assignedRewardSchedule: com.example.data.RewardGroupSchedule? = null,
+  rewardGroupJoinedAtMs: Long = 0L,
+  initialOpenRewardClaim: Boolean = false,
+  profileOnboarding: com.example.data.ProfileOnboardingData? = null,
+  onCopyPromoCode: (String) -> Unit = {},
   onClose: () -> Unit,
   onToggleDarkMode: (Boolean) -> Unit,
   onToggleAutoPlay: (Boolean) -> Unit,
@@ -94,7 +103,23 @@ fun SettingsScreen(
   onClearSessionViews: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  BackHandler(onBack = onClose)
+  var showRewardClaimDetail by remember(initialOpenRewardClaim) { mutableStateOf(initialOpenRewardClaim) }
+  BackHandler(enabled = !showRewardClaimDetail, onBack = onClose)
+
+  if (showRewardClaimDetail) {
+    RewardClaimDetailScreen(
+      followerCount = followerCount,
+      userId = userId,
+      assignedSchedule = assignedRewardSchedule,
+      joinedAtMs = rewardGroupJoinedAtMs,
+      onClose = {
+        showRewardClaimDetail = false
+        if (initialOpenRewardClaim) onClose()
+      },
+      modifier = modifier,
+    )
+    return
+  }
 
   var draftMonetagMeta by remember(savedMonetagMeta) { mutableStateOf(savedMonetagMeta) }
   var draftAdsterraMeta by remember(savedAdsterraMeta) { mutableStateOf(savedAdsterraMeta) }
@@ -153,6 +178,22 @@ fun SettingsScreen(
       verticalArrangement = Arrangement.spacedBy(16.dp),
       modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().testTag("settings_list"),
     ) {
+      item(key = "settings_reward_claim") {
+        RewardClaimSettingsCard(
+          followerCount = followerCount,
+          assignedSchedule = assignedRewardSchedule,
+          joinedAtMs = rewardGroupJoinedAtMs,
+          onOpenAssignedGroup = { showRewardClaimDetail = true },
+        )
+      }
+      if (profileOnboarding != null && profileOnboarding.locked && profileOnboarding.myPromoCode.isNotBlank()) {
+        item(key = "settings_promo_code") {
+          com.example.ui.components.PromoCodeSettingsCard(
+            onboarding = profileOnboarding,
+            onCopyPromoCode = onCopyPromoCode,
+          )
+        }
+      }
       item(key = "settings_general") {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           Text(

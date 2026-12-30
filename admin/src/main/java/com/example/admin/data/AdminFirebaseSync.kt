@@ -92,6 +92,22 @@ class AdminFirebaseSync(context: Context) {
   private var directLinksListener: ValueEventListener? = null
   private var onRemoteDirectLinksCallback: ((List<DirectLinkAdItem>) -> Unit)? = null
 
+  private var rewardSchedulesRef: DatabaseReference? = null
+  private var rewardSchedulesListener: ValueEventListener? = null
+  private var onRemoteRewardSchedulesCallback: ((Map<String, RewardGroupSchedule>) -> Unit)? = null
+
+  private var promotersRef: DatabaseReference? = null
+  private var promotersListener: ValueEventListener? = null
+  private var onRemotePromotersCallback: ((List<AdminPromoterEntry>) -> Unit)? = null
+
+  private var promoterScheduleRef: DatabaseReference? = null
+  private var promoterScheduleListener: ValueEventListener? = null
+  private var onRemotePromoterScheduleCallback: ((AdminPromoterSchedule) -> Unit)? = null
+
+  private var groupActivityRef: DatabaseReference? = null
+  private var groupActivityListener: ValueEventListener? = null
+  private var onRemoteGroupActivityCallback: ((List<AdminGroupActivityUser>) -> Unit)? = null
+
   private var configMetaRef: DatabaseReference? = null
   private var configMetaListener: ValueEventListener? = null
 
@@ -134,6 +150,10 @@ class AdminFirebaseSync(context: Context) {
     onRemoteMetaTagControl: (MetaTagControlConfig) -> Unit = {},
     onRemoteCoinBoostControl: (CoinBoostControlConfig) -> Unit = {},
     onRemoteDirectLinks: (List<DirectLinkAdItem>) -> Unit = {},
+    onRemoteRewardSchedules: (Map<String, RewardGroupSchedule>) -> Unit = {},
+    onRemotePromoters: (List<AdminPromoterEntry>) -> Unit = {},
+    onRemotePromoterSchedule: (AdminPromoterSchedule) -> Unit = {},
+    onRemoteGroupActivity: (List<AdminGroupActivityUser>) -> Unit = {},
   ) {
     onRemoteSlotsCallback = onRemoteSlots
     onRemoteDynamicServersCallback = onRemoteDynamicServers
@@ -147,6 +167,10 @@ class AdminFirebaseSync(context: Context) {
     onRemoteMetaTagControlCallback = onRemoteMetaTagControl
     onRemoteCoinBoostControlCallback = onRemoteCoinBoostControl
     onRemoteDirectLinksCallback = onRemoteDirectLinks
+    onRemoteRewardSchedulesCallback = onRemoteRewardSchedules
+    onRemotePromotersCallback = onRemotePromoters
+    onRemotePromoterScheduleCallback = onRemotePromoterSchedule
+    onRemoteGroupActivityCallback = onRemoteGroupActivity
     val db = ensureDatabase() ?: return
 
     val slotsRef = db.getReference(PATH_AD_SLOTS)
@@ -699,6 +723,220 @@ class AdminFirebaseSync(context: Context) {
     coinBoostControlListener = cbcValueListener
     cbcRef.addValueEventListener(cbcValueListener)
 
+    val rsRef = db.getReference(PATH_REWARD_SCHEDULES)
+    rewardSchedulesRef = rsRef
+    rewardSchedulesListener?.let { rsRef.removeEventListener(it) }
+    val rsValueListener =
+      object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+          _syncStatus.value = AdminSyncStatus.Connected(projectId)
+          if (!snapshot.exists() || snapshot.childrenCount == 0L) {
+            onRemoteRewardSchedulesCallback?.invoke(emptyMap())
+            return
+          }
+          // Load admin bucket values alongside schedule metadata
+          db.getReference(PATH_REWARD_BUCKET_REWARDS).get().addOnCompleteListener { bucketTask ->
+            val bucketSnap = if (bucketTask.isSuccessful) bucketTask.result else null
+            val map = linkedMapOf<String, RewardGroupSchedule>()
+            for (group in AdminRewardGroupCode.entries) {
+              val child = snapshot.child(group.code)
+              if (!child.exists()) continue
+              val bucketsNode = bucketSnap?.child(group.code)
+              val bucketList =
+                if (bucketsNode != null && bucketsNode.exists() && bucketsNode.childrenCount > 0L) {
+                  bucketsNode.children
+                    .mapNotNull { b ->
+                      val idx = b.key?.toIntOrNull() ?: return@mapNotNull null
+                      val v = b.child("value").getValue(String::class.java)
+                        ?: b.getValue(String::class.java).orEmpty()
+                      idx to v
+                    }
+                    .sortedBy { it.first }
+                    .map { it.second }
+                } else {
+                  emptyList()
+                }
+              map[group.code] =
+                RewardGroupSchedule(
+                  groupCode = group.code,
+                  enabled = child.child("enabled").getValue(Boolean::class.java) ?: false,
+                  dateText = child.child("dateText").getValue(String::class.java).orEmpty(),
+                  dayName = child.child("dayName").getValue(String::class.java).orEmpty(),
+                  timeText = child.child("timeText").getValue(String::class.java).orEmpty(),
+                  targetTimeMs = child.child("targetTimeMs").getValue(Long::class.java) ?: 0L,
+                  savedAtMs = child.child("savedAtMs").getValue(Long::class.java) ?: 0L,
+                  entryLockUntilMs = child.child("entryLockUntilMs").getValue(Long::class.java) ?: 0L,
+                  englishNote = child.child("englishNote").getValue(String::class.java).orEmpty(),
+                  banglaNote = child.child("banglaNote").getValue(String::class.java).orEmpty(),
+                  rewardLinkOrCode = child.child("rewardLinkOrCode").getValue(String::class.java).orEmpty(),
+                  splitCount = child.child("splitCount").getValue(Long::class.java)?.toInt() ?: 0,
+                  rewardBuckets = bucketList,
+                  updatedAt = child.child("updatedAt").getValue(Long::class.java) ?: 0L,
+                ).sanitized()
+            }
+            onRemoteRewardSchedulesCallback?.invoke(map)
+          }
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+          Log.w(TAG, "Admin reward_schedules listener cancelled: ${error.message}")
+        }
+      }
+    rewardSchedulesListener = rsValueListener
+    rsRef.addValueEventListener(rsValueListener)
+
+    val pRef = db.getReference(PATH_PROMOTERS)
+    promotersRef = pRef
+    promotersListener?.let { pRef.removeEventListener(it) }
+    val pValueListener =
+      object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+          if (!snapshot.exists() || snapshot.childrenCount == 0L) {
+            onRemotePromotersCallback?.invoke(emptyList())
+            return
+          }
+          val list =
+            snapshot.children
+              .mapNotNull { child ->
+                val code =
+                  (child.child("promoCode").getValue(String::class.java) ?: child.key.orEmpty())
+                    .trim()
+                    .uppercase()
+                if (code.length != 4) return@mapNotNull null
+                val referrals =
+                  child.child("referrals").children.mapNotNull { refChild ->
+                    val rUid = refChild.child("userId").getValue(String::class.java) ?: refChild.key.orEmpty()
+                    if (rUid.isBlank()) return@mapNotNull null
+                    AdminPromoterReferral(
+                      userId = rUid,
+                      displayName = refChild.child("displayName").getValue(String::class.java).orEmpty().ifBlank { "ClipNest User" },
+                      username = refChild.child("username").getValue(String::class.java).orEmpty(),
+                      savedAtMs = refChild.child("savedAtMs").getValue(Long::class.java) ?: 0L,
+                    )
+                  }.sortedByDescending { it.savedAtMs }
+                val storedCount = child.child("referralCount").getValue(Long::class.java)?.toInt() ?: 0
+                AdminPromoterEntry(
+                  promoCode = code,
+                  userId = child.child("userId").getValue(String::class.java).orEmpty(),
+                  displayName = child.child("displayName").getValue(String::class.java).orEmpty().ifBlank { "ClipNest Promoter" },
+                  username = child.child("username").getValue(String::class.java).orEmpty(),
+                  email = child.child("email").getValue(String::class.java).orEmpty(),
+                  workRole = child.child("workRole").getValue(String::class.java).orEmpty().ifBlank { "PROMOTER" },
+                  approvalStatus = child.child("approvalStatus").getValue(String::class.java).orEmpty(),
+                  referralCount = storedCount,
+                  referrals = referrals,
+                  createdAtMs = child.child("createdAtMs").getValue(Long::class.java) ?: 0L,
+                  updatedAtMs = child.child("updatedAtMs").getValue(Long::class.java) ?: 0L,
+                )
+              }
+              .sortedWith(
+                compareByDescending<AdminPromoterEntry> { it.effectiveReferralCount }
+                  .thenByDescending { it.updatedAtMs }
+                  .thenBy { it.promoCode }
+              )
+          onRemotePromotersCallback?.invoke(list)
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+          Log.w(TAG, "Admin promoters listener cancelled: ${error.message}")
+        }
+      }
+    promotersListener = pValueListener
+    pRef.addValueEventListener(pValueListener)
+
+    val psRef = db.getReference(PATH_PROMOTER_SCHEDULE)
+    promoterScheduleRef = psRef
+    promoterScheduleListener?.let { psRef.removeEventListener(it) }
+    val psValueListener =
+      object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+          if (!snapshot.exists()) {
+            onRemotePromoterScheduleCallback?.invoke(AdminPromoterSchedule())
+            return
+          }
+          db.getReference(PATH_PROMOTER_BUCKET_REWARDS).get().addOnCompleteListener { bTask ->
+            val bSnap = if (bTask.isSuccessful) bTask.result else null
+            val bucketList =
+              if (bSnap != null && bSnap.exists() && bSnap.childrenCount > 0L) {
+                bSnap.children
+                  .mapNotNull { b ->
+                    val idx = b.key?.toIntOrNull() ?: return@mapNotNull null
+                    val v = b.child("value").getValue(String::class.java)
+                      ?: b.getValue(String::class.java).orEmpty()
+                    idx to v
+                  }
+                  .sortedBy { it.first }
+                  .map { it.second }
+              } else {
+                emptyList()
+              }
+            onRemotePromoterScheduleCallback?.invoke(
+              AdminPromoterSchedule(
+                enabled = snapshot.child("enabled").getValue(Boolean::class.java) ?: false,
+                dateText = snapshot.child("dateText").getValue(String::class.java).orEmpty(),
+                dayName = snapshot.child("dayName").getValue(String::class.java).orEmpty(),
+                timeText = snapshot.child("timeText").getValue(String::class.java).orEmpty(),
+                targetTimeMs = snapshot.child("targetTimeMs").getValue(Long::class.java) ?: 0L,
+                savedAtMs = snapshot.child("savedAtMs").getValue(Long::class.java) ?: 0L,
+                englishNote = snapshot.child("englishNote").getValue(String::class.java).orEmpty(),
+                banglaNote = snapshot.child("banglaNote").getValue(String::class.java).orEmpty(),
+                splitCount = snapshot.child("splitCount").getValue(Long::class.java)?.toInt() ?: 0,
+                rewardBuckets = bucketList,
+                updatedAt = snapshot.child("updatedAt").getValue(Long::class.java) ?: 0L,
+              ).sanitized()
+            )
+          }
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+          Log.w(TAG, "Admin promoter_schedule listener cancelled: ${error.message}")
+        }
+      }
+    promoterScheduleListener = psValueListener
+    psRef.addValueEventListener(psValueListener)
+
+    val gaRef = db.getReference(PATH_GROUP_ACTIVITY)
+    groupActivityRef = gaRef
+    groupActivityListener?.let { gaRef.removeEventListener(it) }
+    val gaValueListener =
+      object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+          val list =
+            if (!snapshot.exists() || snapshot.childrenCount == 0L) {
+              emptyList()
+            } else {
+              snapshot.children.mapNotNull { child ->
+                val uid = child.child("userId").getValue(String::class.java) ?: child.key.orEmpty()
+                if (uid.isBlank()) return@mapNotNull null
+                val followers = child.child("followerCount").getValue(Long::class.java) ?: 0L
+                val rawGroup = child.child("groupCode").getValue(String::class.java).orEmpty().uppercase()
+                val resolvedGroup = rawGroup.takeIf { it in AdminRewardGroupCode.VALID_CODES }
+                  ?: RewardSplitPlanner.resolveGroupCode(followers).orEmpty()
+                AdminGroupActivityUser(
+                  userId = uid,
+                  displayName = child.child("displayName").getValue(String::class.java).orEmpty().ifBlank { "ClipNest User" },
+                  username = child.child("username").getValue(String::class.java).orEmpty(),
+                  groupCode = resolvedGroup,
+                  followerCount = followers,
+                  uploadsCount = child.child("uploadsCount").getValue(Long::class.java) ?: 0L,
+                  dailyUploads = child.child("dailyUploads").getValue(Long::class.java) ?: 0L,
+                  totalViews = child.child("totalViews").getValue(Long::class.java) ?: 0L,
+                  boostCount = child.child("boostCount").getValue(Long::class.java) ?: 0L,
+                  timeSpentMinutes = child.child("timeSpentMinutes").getValue(Long::class.java) ?: 0L,
+                  updatedAtMs = child.child("updatedAtMs").getValue(Long::class.java) ?: 0L,
+                )
+              }
+            }
+          onRemoteGroupActivityCallback?.invoke(list)
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+          Log.w(TAG, "Admin group_activity listener cancelled: ${error.message}")
+        }
+      }
+    groupActivityListener = gaValueListener
+    gaRef.addValueEventListener(gaValueListener)
+
     val dlRef = db.getReference(PATH_DIRECT_LINKS)
     directLinksRef = dlRef
     directLinksListener?.let { dlRef.removeEventListener(it) }
@@ -1145,6 +1383,243 @@ class AdminFirebaseSync(context: Context) {
       }
   }
 
+  fun pushRewardSchedule(
+    schedule: RewardGroupSchedule,
+    rankedGroupUsers: List<AdminGroupActivityUser> = emptyList(),
+    onComplete: (Result<Unit>) -> Unit = {},
+  ) {
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    val safe = schedule.sanitized()
+    val isSplitMode = safe.splitCount >= 2
+    val now = System.currentTimeMillis()
+    val primaryLegacy =
+      if (!isSplitMode) {
+        safe.rewardBuckets.firstOrNull { it.isNotBlank() } ?: safe.rewardLinkOrCode
+      } else {
+        // STRICT PRIVACY: never expose bucket links in the shared schedule node when split!
+        ""
+      }
+
+    val payload =
+      mapOf(
+        "groupCode" to safe.groupCode,
+        "enabled" to safe.enabled,
+        "dateText" to safe.dateText,
+        "dayName" to safe.dayName,
+        "timeText" to safe.timeText,
+        "targetTimeMs" to safe.targetTimeMs,
+        "savedAtMs" to (if (safe.savedAtMs > 0L) safe.savedAtMs else now),
+        "entryLockUntilMs" to RewardScheduleTimeUtils.computeEntryLockUntilMs(safe.targetTimeMs),
+        "englishNote" to safe.englishNote,
+        "banglaNote" to safe.banglaNote,
+        "rewardLinkOrCode" to primaryLegacy,
+        "splitCount" to safe.splitCount,
+        "bucketCount" to safe.rewardBuckets.size,
+        "updatedAt" to now,
+      )
+
+    // Store raw buckets separately for Admin Panel editing only
+    val bucketPayload = linkedMapOf<String, Any>()
+    safe.rewardBuckets.forEachIndexed { idx, value ->
+      bucketPayload[idx.toString()] = mapOf("value" to value.trim(), "updatedAt" to now)
+    }
+
+    // Divide users silently by activity rank -> write ONLY each user's assigned reward string
+    // (NO bucketIndex, NO splitCount, NO partNumber ever stored on the user's reward node!)
+    val sortedUsers =
+      rankedGroupUsers
+        .filter { it.userId.isNotBlank() && it.groupCode.equals(safe.groupCode, ignoreCase = true) }
+        .sortedWith(compareByDescending<AdminGroupActivityUser> { it.activityScore }.thenByDescending { it.updatedAtMs })
+    val userRewardsPayload = linkedMapOf<String, Any>()
+    if (safe.rewardBuckets.isNotEmpty() && sortedUsers.isNotEmpty()) {
+      val effectiveParts = if (isSplitMode) safe.splitCount else 1
+      val divided = RewardSplitPlanner.divideRanked(sortedUsers, effectiveParts)
+      divided.forEachIndexed { bucketIdx, bucketUsers ->
+        val rewardValue =
+          safe.rewardBuckets.getOrNull(bucketIdx)?.trim()
+            ?: safe.rewardBuckets.lastOrNull()?.trim().orEmpty()
+        if (rewardValue.isNotBlank()) {
+          bucketUsers.forEach { u ->
+            val uKey = RewardSplitPlanner.sanitizeFirebaseKey(u.userId)
+            userRewardsPayload[uKey] =
+              mapOf(
+                "reward" to rewardValue,
+                "targetTimeMs" to safe.targetTimeMs,
+                "updatedAt" to now,
+              )
+          }
+        }
+      }
+    }
+
+    val updates =
+      hashMapOf<String, Any?>(
+        "$PATH_REWARD_SCHEDULES/${safe.groupCode}" to payload,
+        "$PATH_REWARD_BUCKET_REWARDS/${safe.groupCode}" to (bucketPayload.takeIf { it.isNotEmpty() }),
+        "$PATH_REWARD_USER_REWARDS/${safe.groupCode}" to (userRewardsPayload.takeIf { it.isNotEmpty() }),
+      )
+
+    db.reference
+      .updateChildren(updates)
+      .addOnSuccessListener {
+        bumpConfigVersion(db)
+        _syncStatus.value = AdminSyncStatus.Connected(projectId)
+        onComplete(Result.success(Unit))
+      }
+      .addOnFailureListener { err ->
+        Log.w(TAG, "Failed writing reward_schedules/${safe.groupCode}", err)
+        val msg = err.localizedMessage ?: "Sync failed"
+        _syncStatus.value =
+          AdminSyncStatus.Error(
+            message = msg,
+            isPermissionDenied = msg.contains("permission", ignoreCase = true),
+          )
+        onComplete(Result.failure(err))
+      }
+  }
+
+  fun clearRewardSchedule(
+    groupCode: String,
+    onComplete: (Result<Unit>) -> Unit = {},
+  ) {
+    val group = AdminRewardGroupCode.fromCode(groupCode)
+    if (group == null) {
+      onComplete(Result.failure(IllegalArgumentException("Invalid group code")))
+      return
+    }
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    val updates =
+      hashMapOf<String, Any?>(
+        "$PATH_REWARD_SCHEDULES/${group.code}" to null,
+        "$PATH_REWARD_BUCKET_REWARDS/${group.code}" to null,
+        "$PATH_REWARD_USER_REWARDS/${group.code}" to null,
+      )
+    db.reference
+      .updateChildren(updates)
+      .addOnSuccessListener {
+        bumpConfigVersion(db)
+        _syncStatus.value = AdminSyncStatus.Connected(projectId)
+        onComplete(Result.success(Unit))
+      }
+      .addOnFailureListener { err ->
+        Log.w(TAG, "Failed clearing reward_schedules/${group.code}", err)
+        val msg = err.localizedMessage ?: "Clear failed"
+        _syncStatus.value =
+          AdminSyncStatus.Error(
+            message = msg,
+            isPermissionDenied = msg.contains("permission", ignoreCase = true),
+          )
+        onComplete(Result.failure(err))
+      }
+  }
+
+  fun pushPromoterSchedule(
+    schedule: AdminPromoterSchedule,
+    rankedPromoters: List<AdminPromoterEntry>,
+    onComplete: (Result<Unit>) -> Unit = {},
+  ) {
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    val safe = schedule.sanitized()
+    val isSplitMode = safe.splitCount >= 2
+    val now = System.currentTimeMillis()
+    val payload =
+      mapOf(
+        "enabled" to safe.enabled,
+        "dateText" to safe.dateText,
+        "dayName" to safe.dayName,
+        "timeText" to safe.timeText,
+        "targetTimeMs" to safe.targetTimeMs,
+        "savedAtMs" to (if (safe.savedAtMs > 0L) safe.savedAtMs else now),
+        "englishNote" to safe.englishNote,
+        "banglaNote" to safe.banglaNote,
+        "splitCount" to safe.splitCount,
+        "bucketCount" to safe.rewardBuckets.size,
+        "rewardLinkOrCode" to (if (!isSplitMode) safe.rewardBuckets.firstOrNull().orEmpty() else ""),
+        "updatedAt" to now,
+      )
+    val bucketPayload = linkedMapOf<String, Any>()
+    safe.rewardBuckets.forEachIndexed { idx, value ->
+      bucketPayload[idx.toString()] = mapOf("value" to value.trim(), "updatedAt" to now)
+    }
+
+    // Divide promoters sorted by referral count (top referrers in Part 1, silent per-promoter delivery)
+    val sortedPromoters =
+      rankedPromoters
+        .filter { it.promoCode.length == 4 }
+        .sortedWith(compareByDescending<AdminPromoterEntry> { it.effectiveReferralCount }.thenByDescending { it.updatedAtMs })
+    val userRewardsPayload = linkedMapOf<String, Any>()
+    if (safe.rewardBuckets.isNotEmpty() && sortedPromoters.isNotEmpty()) {
+      val effectiveParts = if (isSplitMode) safe.splitCount else 1
+      val divided = RewardSplitPlanner.divideRanked(sortedPromoters, effectiveParts)
+      divided.forEachIndexed { bucketIdx, bucketPromoters ->
+        val rewardValue =
+          safe.rewardBuckets.getOrNull(bucketIdx)?.trim()
+            ?: safe.rewardBuckets.lastOrNull()?.trim().orEmpty()
+        if (rewardValue.isNotBlank()) {
+          bucketPromoters.forEach { p ->
+            userRewardsPayload[p.promoCode.uppercase()] =
+              mapOf(
+                "reward" to rewardValue,
+                "targetTimeMs" to safe.targetTimeMs,
+                "updatedAt" to now,
+              )
+          }
+        }
+      }
+    }
+
+    val updates =
+      hashMapOf<String, Any?>(
+        PATH_PROMOTER_SCHEDULE to payload,
+        PATH_PROMOTER_BUCKET_REWARDS to bucketPayload.takeIf { it.isNotEmpty() },
+        PATH_PROMOTER_USER_REWARDS to userRewardsPayload.takeIf { it.isNotEmpty() },
+      )
+    db.reference
+      .updateChildren(updates)
+      .addOnSuccessListener {
+        bumpConfigVersion(db)
+        _syncStatus.value = AdminSyncStatus.Connected(projectId)
+        onComplete(Result.success(Unit))
+      }
+      .addOnFailureListener { err ->
+        Log.w(TAG, "Failed writing promoter_schedule", err)
+        onComplete(Result.failure(err))
+      }
+  }
+
+  fun clearPromoterSchedule(onComplete: (Result<Unit>) -> Unit = {}) {
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    val updates =
+      hashMapOf<String, Any?>(
+        PATH_PROMOTER_SCHEDULE to null,
+        PATH_PROMOTER_BUCKET_REWARDS to null,
+        PATH_PROMOTER_USER_REWARDS to null,
+      )
+    db.reference
+      .updateChildren(updates)
+      .addOnSuccessListener {
+        bumpConfigVersion(db)
+        onComplete(Result.success(Unit))
+      }
+      .addOnFailureListener { onComplete(Result.failure(it)) }
+  }
+
   fun pushDirectLinks(
     items: List<DirectLinkAdItem>,
     onComplete: (Result<Unit>) -> Unit = {},
@@ -1488,7 +1963,31 @@ class AdminFirebaseSync(context: Context) {
     val repCb = onRemoteReportsCallback ?: {}
     val modCb = onRemoteModerationCallback ?: {}
     val mtcCb = onRemoteMetaTagControlCallback ?: {}
-    startObserving(currentSlotsProvider, slotsCb, dynCb, scriptsCb, vcCb, uacCb, ccCb, vpCb, repCb, modCb, mtcCb)
+    val cbcCb = onRemoteCoinBoostControlCallback ?: {}
+    val dlCb = onRemoteDirectLinksCallback ?: {}
+    val rsCb = onRemoteRewardSchedulesCallback ?: {}
+    val pCb = onRemotePromotersCallback ?: {}
+    val psCb = onRemotePromoterScheduleCallback ?: {}
+    val gaCb = onRemoteGroupActivityCallback ?: {}
+    startObserving(
+      currentSlotsProvider,
+      slotsCb,
+      dynCb,
+      scriptsCb,
+      vcCb,
+      uacCb,
+      ccCb,
+      vpCb,
+      repCb,
+      modCb,
+      mtcCb,
+      cbcCb,
+      dlCb,
+      rsCb,
+      pCb,
+      psCb,
+      gaCb,
+    )
   }
 
   fun stop() {
@@ -1582,6 +2081,34 @@ class AdminFirebaseSync(context: Context) {
       dlRef.removeEventListener(dlListener)
     }
     directLinksListener = null
+
+    val rsRef = rewardSchedulesRef
+    val rsListener = rewardSchedulesListener
+    if (rsRef != null && rsListener != null) {
+      rsRef.removeEventListener(rsListener)
+    }
+    rewardSchedulesListener = null
+
+    val pRef = promotersRef
+    val pListener = promotersListener
+    if (pRef != null && pListener != null) {
+      pRef.removeEventListener(pListener)
+    }
+    promotersListener = null
+
+    val psRef = promoterScheduleRef
+    val psListener = promoterScheduleListener
+    if (psRef != null && psListener != null) {
+      psRef.removeEventListener(psListener)
+    }
+    promoterScheduleListener = null
+
+    val gaRef = groupActivityRef
+    val gaListener = groupActivityListener
+    if (gaRef != null && gaListener != null) {
+      gaRef.removeEventListener(gaListener)
+    }
+    groupActivityListener = null
   }
 
   private fun AdminAdSlotConfig.toFirebaseMap(): Map<String, Any> =
@@ -1660,6 +2187,14 @@ class AdminFirebaseSync(context: Context) {
     const val PATH_VIDEO_PROMOTE = "clipnest/video_promote"
     const val PATH_META_TAG_CONTROL = "clipnest/meta_tag_control"
     const val PATH_COIN_BOOST_CONTROL = "clipnest/coin_boost_control"
+    const val PATH_REWARD_SCHEDULES = "clipnest/reward_schedules"
+    const val PATH_REWARD_BUCKET_REWARDS = "clipnest/reward_bucket_rewards"
+    const val PATH_REWARD_USER_REWARDS = "clipnest/reward_user_rewards"
+    const val PATH_PROMOTERS = "clipnest/promoters"
+    const val PATH_PROMOTER_SCHEDULE = "clipnest/promoter_schedule"
+    const val PATH_PROMOTER_BUCKET_REWARDS = "clipnest/promoter_bucket_rewards"
+    const val PATH_PROMOTER_USER_REWARDS = "clipnest/promoter_user_rewards"
+    const val PATH_GROUP_ACTIVITY = "clipnest/group_activity"
     const val PATH_DIRECT_LINKS = "clipnest/direct_links"
     const val PATH_CONFIG_META = "clipnest/config_meta"
     const val PATH_POSTS = "clipnest/posts"

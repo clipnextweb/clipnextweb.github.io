@@ -158,7 +158,6 @@
             monetag_meta: (fs && fs.monetag_meta) || (rt && rt.monetag_meta) || "",
             adsterra_meta: (fs && fs.adsterra_meta) || (rt && rt.adsterra_meta) || ""
           };
-          injectMetaTagList([merged.adsterra_meta, merged.monetag_meta], "user");
           return merged;
         });
       } else {
@@ -782,8 +781,268 @@
     }
     .auth-email-toggle:hover { background: var(--secondary); color: var(--text); }
     .auth-email-panel { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+
+    /* Reward Claim Card & Private Read-Only Group Modal */
+    .reward-claim-wrap { padding: 14px 16px 4px; }
+    .reward-claim-card {
+      width: 100%; text-align: left;
+      background: var(--secondary); color: var(--text);
+      border: 1.2px solid var(--divider);
+      border-radius: 18px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      cursor: pointer; transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .reward-claim-card:disabled { cursor: default; opacity: 0.96; }
+    .reward-claim-card:not(:disabled):active { transform: scale(0.99); }
+    .reward-card-head { display: flex; align-items: center; gap: 12px; width: 100%; }
+    .reward-icon-box {
+      width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; color: #fff;
+      background: linear-gradient(135deg, #94A3B8, #64748B);
+    }
+    .reward-icon-box.unlocked { background: linear-gradient(135deg, #F59E0B, #D97706); box-shadow: 0 4px 12px rgba(217,119,6,0.28); }
+    .reward-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reward-card-title { font-size: 16px; font-weight: 800; color: var(--text); }
+    .reward-group-pill {
+      padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .reward-group-pill.group-D { background: #DBEAFE; color: #1D4ED8; border-color: #93C5FD; }
+    .reward-group-pill.group-C { background: #CCFBF1; color: #0F766E; border-color: #5EEAD4; }
+    .reward-group-pill.group-B { background: #EEF2FF; color: #4338CA; border-color: #A5B4FC; }
+    .reward-group-pill.group-A { background: #FEF3C7; color: #B45309; border-color: #FCD34D; }
+    .reward-progress-track { width: 100%; height: 7px; border-radius: 999px; background: var(--divider); overflow: hidden; }
+    .reward-progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1877F2, #0EA5E9); transition: width 0.25s ease; }
+    .reward-modal {
+      position: fixed; inset: 0; z-index: 160;
+      background: var(--bg); color: var(--text);
+      overflow-y: auto; display: flex; flex-direction: column;
+    }
+    .reward-modal-inner { width: 100%; max-width: 640px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .reward-hero-card { border-radius: 20px; padding: 20px; border: 1.5px solid transparent; display: flex; flex-direction: column; gap: 10px; }
+    .reward-hero-card.group-D { background: #DBEAFE; border-color: #93C5FD; color: #1D4ED8; }
+    .reward-hero-card.group-C { background: #CCFBF1; border-color: #5EEAD4; color: #0F766E; }
+    .reward-hero-card.group-B { background: #EEF2FF; border-color: #A5B4FC; color: #4338CA; }
+    .reward-hero-card.group-A { background: #FEF3C7; border-color: #FCD34D; color: #B45309; }
+    .reward-hero-circle {
+      width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 22px; font-weight: 900;
+    }
+    .reward-hero-card.group-D .reward-hero-circle { background: #1D4ED8; }
+    .reward-hero-card.group-C .reward-hero-circle { background: #0F766E; }
+    .reward-hero-card.group-B .reward-hero-circle { background: #4338CA; }
+    .reward-hero-card.group-A .reward-hero-circle { background: #B45309; }
+    .reward-info-card {
+      background: var(--secondary); border: 1px solid var(--divider);
+      border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start;
+    }
+    .profile-reward-countdown {
+      width: 100%; margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px;
+      border: 1px solid #93C5FD; background: #DBEAFE; color: #1D4ED8;
+      display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+    }
+    .profile-reward-countdown.live { background: #D1FAE5; border-color: #6EE7B7; color: #059669; }
+    .profile-reward-countdown.locked { background: #FEF3C7; border-color: #FCD34D; color: #B45309; }
+    .profile-reward-icon {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; color: #fff; background: currentColor;
+    }
+    .profile-reward-icon span { color: #fff; font-size: 16px; line-height: 1; }
+    .reward-schedule-card {
+      background: var(--secondary); border: 1.5px solid var(--divider);
+      border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .reward-schedule-card.live { background: #ECFDF5; border-color: #6EE7B7; }
+    .reward-schedule-card.locked { background: #FEF3C7; border-color: #FCD34D; text-align: center; align-items: center; }
+    .reward-countdown-box {
+      background: var(--bg); border: 1px solid var(--divider); border-radius: 12px;
+      padding: 12px; text-align: center;
+    }
+    .reward-countdown-clock {
+      font-size: 28px; font-weight: 900; letter-spacing: 0.04em; margin: 4px 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .reward-note-box {
+      background: var(--bg); border: 1px solid var(--divider); border-radius: 12px; padding: 12px;
+    }
+    .reward-unlocked-box {
+      background: #D1FAE5; border: 1.5px solid #10B981; border-radius: 12px; padding: 12px; color: #064E3B;
+    }
+    .reward-unlocked-value {
+      font-size: 14px; font-weight: 800; word-break: break-all; margin: 6px 0 10px;
+    }
+    .reward-action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .reward-action-btn {
+      flex: 1; min-width: 110px; height: 42px; border-radius: 10px; border: none;
+      background: #059669; color: #fff; font-weight: 800; font-size: 13.5px; cursor: pointer;
+    }
+    .reward-action-btn.outline {
+      background: #fff; color: #059669; border: 1.5px solid #059669;
+    }
+    /* Edit Profile Onboarding & Promo Code */
+    .ep-section {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--secondary);
+      border: 1px solid var(--divider);
+    }
+    .ep-section-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ep-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .ep-helper { font-size: 11.5px; color: var(--muted); margin: -2px 0 8px; line-height: 1.45; }
+    .ep-chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ep-chip {
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--divider);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ep-chip.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .ep-chip:disabled { opacity: 0.72; cursor: default; }
+    .ep-check-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 11px;
+      margin-top: 6px;
+      border-radius: 12px;
+      border: 1.5px solid var(--divider);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .ep-check-card.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .ep-check-card.yes.active { border-color: #16A34A; background: rgba(22,163,74,0.1); }
+    .ep-check-card.no.active { border-color: #DC2626; background: rgba(220,38,38,0.08); }
+    .ep-check-card input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      accent-color: #1877F2;
+      flex-shrink: 0;
+    }
+    .ep-check-card.yes input[type="checkbox"], .ep-final-agree input[type="checkbox"] { accent-color: #16A34A; }
+    .ep-check-card.no input[type="checkbox"] { accent-color: #DC2626; }
+    .ep-terms-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px dashed var(--divider);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .ep-locked-banner {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(22,163,74,0.1);
+      border: 1px solid rgba(22,163,74,0.35);
+      color: #15803D;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .ep-locked-banner.denied {
+      background: rgba(220,38,38,0.08);
+      border-color: rgba(220,38,38,0.35);
+      color: #B91C1C;
+    }
+    .ep-final-agree {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #16A34A;
+      background: rgba(22,163,74,0.08);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .ep-save-green {
+      width: 100%;
+      margin-top: 12px;
+      height: 46px;
+      border: 0;
+      border-radius: 12px;
+      background: #16A34A;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ep-save-green:disabled { opacity: 0.55; cursor: not-allowed; }
+    .ep-err {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(220,38,38,0.08);
+      border: 1px solid rgba(220,38,38,0.35);
+      color: #B91C1C;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .promo-code-card {
+      margin: 12px 16px 4px;
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(22,163,74,0.12), rgba(24,119,242,0.08));
+      border: 1.5px solid rgba(22,163,74,0.4);
+    }
+    .promo-code-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1.5px dashed #16A34A;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #15803D;
+    }
   </style>
+  <meta name="clipnest-appcheck-site-key" content="6LeVIFMuAAAAABYWDzoHb3-wTxjqDGFtFe5w88d7">
+  <script defer src="https://www.google.com/recaptcha/enterprise.js?render=6LeVIFMuAAAAABYWDzoHb3-wTxjqDGFtFe5w88d7" onload="this.dataset.loaded='1'"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js" onload="this.dataset.loaded='1'"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check-compat.js" onload="this.dataset.loaded='1'"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js" onload="this.dataset.loaded='1'"></script>
   <script defer src="https://accounts.google.com/gsi/client" onload="this.dataset.loaded='1'"></script>
 </head>
@@ -948,6 +1207,14 @@
             <div class="coin-balance-chip" id="profile-coin-chip">0 Coins</div>
             <button class="profile-signin-btn" id="profile-signin-btn" type="button">Sign In</button>
           </div>
+          <button class="profile-reward-countdown hidden" id="profile-reward-countdown" type="button" aria-label="Open Reward Claim">
+            <div class="profile-reward-icon"><span id="profile-reward-icon-glyph">⏱</span></div>
+            <div style="flex:1;min-width:0;">
+              <div id="profile-reward-title" style="font-size:13.5px;font-weight:900;"></div>
+              <div id="profile-reward-sub" style="font-size:12px;font-weight:700;opacity:0.88;"></div>
+            </div>
+            <span style="font-size:18px;font-weight:800;">›</span>
+          </button>
           <div class="stats-grid-3">
             <div class="stat-box"><strong id="stat-posts">0</strong><span>Clips</span></div>
             <div class="stat-box"><strong id="stat-following">0</strong><span>Following</span></div>
@@ -995,55 +1262,53 @@
           <button class="icon-circle-btn" id="settings-back-btn" type="button" aria-label="Back">←</button>
           <h2 style="margin:0;font-size:19px;font-weight:800;">Settings</h2>
         </div>
-
-        <!-- Per-User Isolated Monetag & Adsterra Meta Verify Card (User App Parity) -->
-        <div class="meta-verify-wrap">
-          <div class="meta-section-title">
-            <span>Meta Verify</span>
-            <span class="meta-badge-pill" id="meta-status-pill">Monetag &amp; Adsterra</span>
-          </div>
-          <div class="meta-verify-card">
-            <div class="meta-card-head">
-              <div class="meta-shield-icon">
-                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
+        <div class="reward-claim-wrap">
+          <button class="reward-claim-card" id="settings-reward-claim-card" type="button" disabled aria-label="Reward Claim">
+            <div class="reward-card-head">
+              <div class="reward-icon-box" id="reward-card-icon-box">
+                <svg id="reward-icon-lock" viewBox="0 0 24 24" fill="currentColor" width="22" height="22" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                <svg id="reward-icon-trophy" class="hidden" viewBox="0 0 24 24" fill="currentColor" width="22" height="22" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
               </div>
               <div style="min-width:0;flex:1;">
-                <div style="font-size:16px;font-weight:800;">Meta Verify</div>
-                <div style="font-size:12px;color:var(--muted);">Unique channel URL &amp; isolated &lt;meta&gt; verification</div>
+                <div class="reward-title-row">
+                  <span class="reward-card-title">Reward Claim</span>
+                  <span class="reward-group-pill hidden" id="reward-card-group-pill"></span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="reward-card-subtitle">Locked • 0 / 1,000 followers</div>
               </div>
+              <span class="hidden" id="reward-card-arrow" style="color:var(--primary);font-size:22px;font-weight:800;" aria-hidden="true">›</span>
             </div>
-
-            <div class="meta-link-box">
-              <div style="font-size:12.5px;font-weight:700;" id="meta-personal-title">Your Personal Link (@clipnest_user)</div>
-              <div class="meta-url-row">
-                <div class="meta-url-mono" id="settings-channel-url"></div>
-                <button class="btn-outline-primary" id="settings-copy-channel" type="button">Copy Link</button>
+            <div id="reward-card-progress-wrap">
+              <div class="reward-progress-track"><div class="reward-progress-fill" id="reward-card-progress-fill" style="width:0%;"></div></div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:6px;" id="reward-card-note">Reach 1,000 followers to unlock your private Reward Claim group (1,000 more needed).</div>
+            </div>
+          </button>
+        </div>
+        <div class="promo-code-card hidden" id="settings-promo-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:14px;font-weight:800;color:var(--text);">Your Promo Code</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="settings-promo-role">Promoter</div>
+            </div>
+            <span class="promo-code-badge" id="settings-promo-value">----</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:700;" id="settings-approval-pill"></span>
+            <button class="btn-primary" id="settings-copy-promo-btn" type="button" style="height:40px;padding:0 14px;font-size:12.5px;background:#16A34A;">Copy Promo Code</button>
+          </div>
+          <div class="hidden" id="settings-promoter-reward-wrap" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid rgba(22,163,74,0.4);">
+            <div id="settings-promoter-reward-title" style="font-size:12.5px;font-weight:800;color:#15803D;"></div>
+            <div id="settings-promoter-reward-note-en" class="hidden" style="font-size:12px;color:var(--text);margin-top:4px;white-space:pre-wrap;"></div>
+            <div id="settings-promoter-reward-note-bn" class="hidden" style="font-size:12px;color:var(--text);margin-top:4px;white-space:pre-wrap;"></div>
+            <div id="settings-promoter-reward-unlocked" class="hidden" style="margin-top:8px;">
+              <div id="settings-promoter-reward-value" style="font-size:12.5px;font-weight:800;word-break:break-all;color:var(--text);"></div>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                <button class="btn-primary" id="settings-promoter-reward-copy" type="button" style="flex:1;height:40px;font-size:12.5px;background:#16A34A;">Copy Reward</button>
+                <a class="btn-gray hidden" id="settings-promoter-reward-open" target="_blank" rel="noopener noreferrer" style="flex:1;height:40px;font-size:12.5px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:800;color:#15803D;border:1px solid #16A34A;background:transparent;">Open Link</a>
               </div>
-              <div style="font-size:11.5px;color:var(--muted);" id="meta-url-helper">Submit this URL in Monetag / Adsterra. Only your own &lt;meta&gt; tags load on your channel page.</div>
-            </div>
-
-            <div class="meta-quota-banner hidden" id="meta-quota-banner"></div>
-            <div class="meta-notice-box hidden" id="meta-all-disabled-notice">Meta tag verification boxes are currently turned off.</div>
-
-            <div id="meta-monetag-group">
-              <label class="form-label" style="margin-top:0;" for="meta-monetag-input">Monetag Meta Tag</label>
-              <textarea class="form-textarea" id="meta-monetag-input" rows="2" placeholder='&lt;meta name="monetag" content="your_code"&gt;' style="background:var(--bg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;"></textarea>
-            </div>
-            <div id="meta-adsterra-group">
-              <label class="form-label" style="margin-top:0;" for="meta-adsterra-input">Adsterra Meta Tag</label>
-              <textarea class="form-textarea" id="meta-adsterra-input" rows="2" placeholder='&lt;meta name="adsterra-site-verification" content="your_code"&gt;' style="background:var(--bg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;"></textarea>
-            </div>
-            <div style="font-size:11.5px;color:var(--muted);" class="hidden" id="meta-partial-disabled-note"></div>
-            <div class="meta-error-box hidden" id="meta-verify-error"></div>
-
-            <div class="meta-btn-row">
-              <button class="btn-danger-outline" id="meta-delete-btn" type="button">Delete</button>
-              <button class="btn-primary" id="meta-save-btn" type="button" style="flex:1;height:46px;">Save</button>
             </div>
           </div>
         </div>
-
-        <hr class="thick-divider" style="margin-top:12px;">
         <div class="setting-row hidden" id="admin-row-connection">
           <div>
             <strong>Admin Panel Connection</strong>
@@ -1089,17 +1354,18 @@
             <div style="font-size:12.5px;color:var(--muted);" id="settings-video-limit">Loading…</div>
           </div>
         </div>
-        <div class="setting-row">
-          <div>
-            <strong>User Ad Delay</strong>
-            <div style="font-size:12.5px;color:var(--muted);" id="settings-user-ad-delay">Loading…</div>
-          </div>
-        </div>
         <div class="setting-row hidden" id="admin-row-meta">
           <div>
             <strong>Site Verification Meta Tags</strong>
             <div style="font-size:12.5px;color:var(--muted);" id="settings-meta-status">Checking…</div>
           </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>Cache Control</strong>
+            <div style="font-size:12.5px;color:var(--muted);" id="settings-cache-status">Loading…</div>
+          </div>
+          <button class="btn-gray" id="settings-clear-cache-btn" type="button">Clear Cache</button>
         </div>
         <div class="setting-row">
           <div>
@@ -1110,6 +1376,15 @@
         </div>
       </section>
     </main>
+
+    <!-- Isolated Read-Only Reward Claim Group Modal (Shows ONLY the user's own assigned group, zero chat) -->
+    <div class="reward-modal hidden" id="reward-claim-modal" role="dialog" aria-modal="true" aria-label="Reward Claim">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--divider);max-width:640px;width:100%;margin:0 auto;">
+        <button class="icon-circle-btn" id="reward-modal-back-btn" type="button" aria-label="Back">←</button>
+        <h2 style="margin:0;font-size:19px;font-weight:800;">Reward Claim</h2>
+      </div>
+      <div class="reward-modal-inner" id="reward-modal-content"></div>
+    </div>
 
     <nav class="bottom-bar" id="bottom-bar" aria-label="Primary navigation">
       <button class="tab-item active" data-tab="HOME" type="button">
@@ -1156,7 +1431,6 @@
       <div style="padding:12px 16px;">
         <h2 id="watch-title" style="margin:0 0 6px;font-size:18px;font-weight:800;"></h2>
         <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;" id="watch-stats"></div>
-        <div id="watch-user-ad-slot" class="hidden" style="margin-bottom:12px;"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);">
           <button class="creator-tap" id="watch-creator-tap" type="button">
             <span class="avatar-circle" id="watch-creator-avatar">C</span>
@@ -1339,8 +1613,42 @@
 
       var seedCatalog = buildSeedCatalog();
       var STORE_KEY = "clipnest_web_state_v2";
+      var POSTS_CACHE_KEY = "clipnest_web_posts_cache_v1";
       function loadLocal() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch (_) { return null; } }
+      function loadPostsCache() {
+        try {
+          var raw = JSON.parse(localStorage.getItem(POSTS_CACHE_KEY) || "null");
+          if (!raw || typeof raw !== "object" || !Array.isArray(raw.posts)) return null;
+          return {
+            ts: Math.max(0, Math.floor(Number(raw.ts) || 0)),
+            intervalMin: Math.max(1, Math.floor(Number(raw.intervalMin) || 5)),
+            maxRead: Math.max(5, Math.floor(Number(raw.maxRead) || 30)),
+            posts: raw.posts
+          };
+        } catch (_) { return null; }
+      }
+      function savePostsCache(posts, customTs) {
+        try {
+          var ts = (typeof customTs === "number" && customTs > 0) ? Math.floor(customTs) : Date.now();
+          var intervalMin = Math.max(1, Math.floor(Number(state.cacheControl.cacheIntervalMinutes) || 5));
+          var maxRead = Math.max(5, Math.floor(Number(state.cacheControl.maxReadPerCacheFetch) || 30));
+          var trimmed = Array.isArray(posts) ? posts.slice(0, Math.max(maxRead * 2, 60)) : [];
+          localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify({
+            ts: ts,
+            intervalMin: intervalMin,
+            maxRead: maxRead,
+            posts: trimmed
+          }));
+          state.postsCacheTs = ts;
+        } catch (_) {}
+      }
+      function clearPostsCache() {
+        try { localStorage.removeItem(POSTS_CACHE_KEY); } catch (_) {}
+        state.postsCacheTs = 0;
+        state.lastCacheSource = "cleared";
+      }
       var saved = loadLocal() || {};
+      var savedPostsCache = loadPostsCache();
 
       var state = {
         activeTab: "HOME", previousTab: "HOME", profileSubTab: "ALL", notifFilter: "ALL",
@@ -1351,7 +1659,9 @@
         notifications: saved.notifications || [
           { id: "n1", category: "COMMENT", message: "Welcome to ClipNest! Watch trending reels, earn coins & share your favorite clips.", time: "Just now", read: false }
         ],
-        remotePosts: [], allPosts: [],
+        remotePosts: savedPostsCache ? savedPostsCache.posts : [], allPosts: [],
+        postsCacheTs: savedPostsCache ? savedPostsCache.ts : 0,
+        lastCacheSource: savedPostsCache ? "cache" : "none",
         adminConnected: false,
         dynamicServers: [],
         adSlots: {},
@@ -1381,13 +1691,21 @@
         coinBoostControl: { enabled: true, secondsPerCoin: 60, coinsPerBoostStep: 30, boostMinutesPerStep: 60, directLinkBoostMinutes: 30, maxBoostStepsPerPost: 24 },
         directLinks: [],
         boostedVideos: {},
+        rewardSchedules: {},
+        promoterSchedule: null,
+        myGroupRewardCache: {},
+        myPromoterRewardCache: "",
+        myPromoterRewardFetchedAt: 0,
         directLinkCursor: 0,
         coinClientId: (typeof saved.coinClientId === "string" && /^[a-zA-Z0-9_-]{8,40}$/.test(saved.coinClientId)) ? saved.coinClientId : ("web_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10)),
         coinBalance: Math.max(0, Math.min(1000000, Math.floor(Number(saved.coinBalance) || 0))),
         coinLastEarnedAt: Math.max(0, Math.floor(Number(saved.coinLastEarnedAt) || 0)),
         coinSecondsAccum: 0,
         coinClaimInFlight: false,
-        authUser: (saved.authUser && typeof saved.authUser === "object") ? saved.authUser : null
+        authUser: (saved.authUser && typeof saved.authUser === "object") ? saved.authUser : null,
+        profileOnboarding: (saved.profileOnboarding && typeof saved.profileOnboarding === "object") ? saved.profileOnboarding : null,
+        assignedServerId: (typeof saved.assignedServerId === "string") ? saved.assignedServerId : "",
+        webRrSeq: Math.max(0, Math.floor(Number(saved.webRrSeq) || 0))
       };
 
       var ADMIN_EMAIL = "shahadathosssain111@gmail.com";
@@ -1435,7 +1753,10 @@
             metaVerify: state.metaVerify, metaSaveQuota: state.metaSaveQuota,
             coinClientId: state.coinClientId, coinBalance: state.coinBalance,
             coinLastEarnedAt: state.coinLastEarnedAt,
-            authUser: state.authUser
+            authUser: state.authUser,
+            profileOnboarding: state.profileOnboarding,
+            assignedServerId: state.assignedServerId || "",
+            webRrSeq: state.webRrSeq || 0
           }));
         } catch (_) {}
       }
@@ -1519,6 +1840,293 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         }).catch(function () {});
+      }
+
+      // ===== Dynamic Server Round-Robin Writers (Videos & User Documents) =====
+      function isSafeHttpsDbUrl(raw) {
+        try {
+          var u = new URL(String(raw || "").trim());
+          return u.protocol === "https:";
+        } catch (_) { return false; }
+      }
+      function getActiveDynamicServers() {
+        var list = Array.isArray(state.dynamicServers) ? state.dynamicServers.slice() : [];
+        return list.filter(function (s) {
+          return s && s.enabled !== false && (isSafeHttpsDbUrl(s.databaseUrl) || String(s.projectId || "").trim());
+        }).sort(function (a, b) {
+          var diff = (Number(a.order) || 0) - (Number(b.order) || 0);
+          return diff !== 0 ? diff : String(a.id || "").localeCompare(String(b.id || ""));
+        });
+      }
+      function fallbackLocalRrCounter() {
+        state.webRrSeq = Math.max(0, Math.floor(Number(state.webRrSeq) || 0)) + 1;
+        persistLocal();
+        return state.webRrSeq;
+      }
+      function incrementGlobalRoundRobinCounter() {
+        var rrUrl = cfg.rtdbBase + "/clipnest/rr_counter.json";
+        var attempt = function (triesLeft) {
+          return fetch(rrUrl, {
+            method: "GET",
+            cache: "no-store",
+            headers: { "X-Firebase-ETag": "true" }
+          }).then(function (r) {
+            if (!r.ok) return fallbackLocalRrCounter();
+            var etag = r.headers.get("ETag") || "";
+            return r.json().then(function (val) {
+              var next = Math.max(0, Math.floor(Number(val) || 0)) + 1;
+              var putHeaders = { "Content-Type": "application/json" };
+              if (etag) putHeaders["If-Match"] = etag;
+              return fetch(rrUrl, {
+                method: "PUT",
+                headers: putHeaders,
+                body: JSON.stringify(next)
+              }).then(function (pr) {
+                if (pr.ok) {
+                  state.webRrSeq = next;
+                  persistLocal();
+                  return next;
+                }
+                if (pr.status === 412 && triesLeft > 1) {
+                  return attempt(triesLeft - 1);
+                }
+                return fallbackLocalRrCounter();
+              });
+            });
+          }).catch(function () {
+            return fallbackLocalRrCounter();
+          });
+        };
+        return attempt(4);
+      }
+      function pickRoundRobinServerOrder(advancePerWrite) {
+        var active = getActiveDynamicServers();
+        if (!active.length) {
+          return Promise.resolve([{
+            id: "primary",
+            projectId: "clipnest-e05a1",
+            databaseUrl: cfg.rtdbBase
+          }]);
+        }
+        if (active.length === 1) {
+          state.assignedServerId = active[0].id || "srv_1";
+          persistLocal();
+          return Promise.resolve(active);
+        }
+        if (!advancePerWrite && state.assignedServerId) {
+          var existingIdx = active.findIndex(function (s) { return s.id === state.assignedServerId; });
+          if (existingIdx !== -1) {
+            return Promise.resolve(active.slice(existingIdx).concat(active.slice(0, existingIdx)));
+          }
+        }
+        return incrementGlobalRoundRobinCounter().then(function (counter) {
+          var startIdx = (Math.max(1, Math.floor(Number(counter) || 1)) - 1) % active.length;
+          var ordered = active.slice(startIdx).concat(active.slice(0, startIdx));
+          if (!advancePerWrite && ordered[0] && ordered[0].id) {
+            state.assignedServerId = ordered[0].id;
+            persistLocal();
+          }
+          return ordered;
+        });
+      }
+      function writePostToDynamicFirestoreBestEffort(srv, post, nowMs) {
+        var pid = String((srv && srv.projectId) || "").trim();
+        if (!pid) return Promise.resolve(false);
+        var fsUrl = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(pid) +
+          "/databases/(default)/documents/posts/" + encodeURIComponent(post.id);
+        var isoNow = new Date(nowMs).toISOString();
+        var body = {
+          fields: {
+            id: { stringValue: String(post.id) },
+            authorId: { stringValue: String(post.authorId || "") },
+            authorName: { stringValue: String(post.authorName || "ClipNest Creator").slice(0, 80) },
+            authorUsername: { stringValue: String(post.authorUsername || "creator").slice(0, 40) },
+            caption: { stringValue: String(post.caption || "").slice(0, 500) },
+            youtubeUrl: { stringValue: String(post.youtubeUrl || "") },
+            youtubeVideoId: { stringValue: String(post.youtubeVideoId || "") },
+            postType: { stringValue: String(post.postType || "VIDEO") },
+            visibility: { stringValue: "public" },
+            assignedServerId: { stringValue: String(srv.id || "primary") },
+            viewCount: { integerValue: String(Math.max(0, Math.floor(Number(post.viewCount) || 0))) },
+            likeCount: { integerValue: String(Math.max(0, Math.floor(Number(post.likeCount) || 0))) },
+            commentCount: { integerValue: String(Math.max(0, Math.floor(Number(post.commentCount) || 0))) },
+            shareCount: { integerValue: String(Math.max(0, Math.floor(Number(post.shareCount) || 0))) },
+            boostExpiresAtMillis: { integerValue: String(Math.max(0, Math.floor(Number(post.boostExpiresAtMillis) || 0))) },
+            createdAt: { timestampValue: isoNow },
+            updatedAt: { timestampValue: isoNow }
+          }
+        };
+        return fetch(fsUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.ok; }).catch(function () { return false; });
+      }
+      function saveWebsitePostToDynamicServer(post) {
+        if (!post || !post.id || !post.youtubeVideoId) return Promise.resolve(null);
+        var nowMs = Math.max(0, Math.floor(Number(post.createdAtMs || post.createdAt) || Date.now()));
+        var safePostKey = sanitizeRtdbKey(post.id);
+        var ytUrl = "https://www.youtube.com/" + (post.postType === "SHORT" ? "shorts/" : "watch?v=") + post.youtubeVideoId;
+        var cleanUser = String(post.authorUsername || "").trim().toLowerCase().replace(/^@/, "");
+        var validUser = /^[a-z0-9_]{3,30}$/.test(cleanUser) && cleanUser !== "clipnest_user";
+
+        return pickRoundRobinServerOrder(true).then(function (ordered) {
+          var tryIndex = function (idx) {
+            if (idx >= ordered.length) return Promise.resolve(null);
+            var srv = ordered[idx];
+            var dbBase = isSafeHttpsDbUrl(srv.databaseUrl) ? String(srv.databaseUrl).replace(/\/+$/, "") : "";
+            var payload = {
+              id: String(post.id),
+              postId: String(post.id),
+              authorId: String(post.authorId || getCurrentRewardUserId()),
+              authorName: String(post.authorName || "ClipNest Creator").slice(0, 80),
+              authorPhotoUrl: "",
+              authorUsername: cleanUser || "creator",
+              caption: String(post.caption || "Shared on ClipNest").slice(0, 500),
+              youtubeUrl: ytUrl,
+              youtubeVideoId: String(post.youtubeVideoId),
+              postType: String(post.postType || "VIDEO"),
+              userAdScript: String(post.userAdScript || ""),
+              visibility: "public",
+              hiddenReason: "",
+              reportCount: 0,
+              viewCount: Math.max(0, Math.floor(Number(post.viewCount) || 1)),
+              likeCount: Math.max(0, Math.floor(Number(post.likeCount) || 0)),
+              commentCount: Math.max(0, Math.floor(Number(post.commentCount) || 0)),
+              shareCount: Math.max(0, Math.floor(Number(post.shareCount) || 0)),
+              boostExpiresAtMillis: Math.max(0, Math.floor(Number(post.boostExpiresAtMillis) || 0)),
+              assignedServerId: String(srv.id || "primary"),
+              assignedProjectId: String(srv.projectId || ""),
+              createdAt: nowMs,
+              createdAtMs: nowMs,
+              updatedAtMs: nowMs
+            };
+
+            var rtdbPromise = dbBase
+              ? fetch(dbBase + "/clipnest/posts/" + encodeURIComponent(safePostKey) + ".json", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(payload)
+                }).then(function (r) {
+                  if (!r.ok) return false;
+                  if (validUser) {
+                    var chPayload = {
+                      postId: payload.id,
+                      ownerId: payload.authorId,
+                      authorUsername: cleanUser,
+                      authorName: payload.authorName,
+                      caption: payload.caption,
+                      youtubeUrl: ytUrl,
+                      youtubeVideoId: payload.youtubeVideoId,
+                      postType: payload.postType,
+                      visibility: "public",
+                      assignedServerId: payload.assignedServerId,
+                      updatedAtMs: nowMs
+                    };
+                    fetch(dbBase + "/clipnest/public_profiles/" + encodeURIComponent(cleanUser) + "/videos/" + encodeURIComponent(safePostKey) + ".json", {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(chPayload)
+                    }).catch(function () {});
+                  }
+                  return true;
+                }).catch(function () { return false; })
+              : Promise.resolve(false);
+
+            return rtdbPromise.then(function (rtdbOk) {
+              var fsPromise = writePostToDynamicFirestoreBestEffort(srv, Object.assign({}, post, { youtubeUrl: ytUrl }), nowMs);
+              if (rtdbOk) {
+                post.assignedServerId = payload.assignedServerId;
+                post.assignedProjectId = payload.assignedProjectId;
+                persistLocal();
+                return srv;
+              }
+              return fsPromise.then(function (fsOk) {
+                if (fsOk) {
+                  post.assignedServerId = payload.assignedServerId;
+                  post.assignedProjectId = payload.assignedProjectId;
+                  persistLocal();
+                  return srv;
+                }
+                return tryIndex(idx + 1);
+              });
+            });
+          };
+          return tryIndex(0);
+        }).catch(function () { return null; });
+      }
+      function saveWebsiteUserDocToDynamicServer(profile, onboarding) {
+        if (!profile) return Promise.resolve(null);
+        var uid = getCurrentRewardUserId();
+        var uidKey = sanitizeRtdbKey(uid);
+        var cleanUser = String(profile.username || "").trim().toLowerCase().replace(/^@/, "");
+        var validUser = /^[a-z0-9_]{3,30}$/.test(cleanUser) && cleanUser !== "clipnest_user";
+        var safeName = String(profile.name || "ClipNest Creator").trim().slice(0, 80);
+        var safeBio = String(profile.bio || "").trim().slice(0, 300);
+        var email = (state.authUser && state.authUser.email) ? String(state.authUser.email).trim().slice(0, 160) : "";
+        var nowMs = Date.now();
+
+        return pickRoundRobinServerOrder(false).then(function (ordered) {
+          var tryIndex = function (idx) {
+            if (idx >= ordered.length) return Promise.resolve(null);
+            var srv = ordered[idx];
+            var dbBase = isSafeHttpsDbUrl(srv.databaseUrl) ? String(srv.databaseUrl).replace(/\/+$/, "") : "";
+            var userDoc = {
+              userId: uid,
+              username: cleanUser || "creator",
+              displayName: safeName,
+              bio: safeBio,
+              assignedServerId: String(srv.id || "primary"),
+              assignedProjectId: String(srv.projectId || ""),
+              updatedAtMs: nowMs
+            };
+            if (email) userDoc.email = email;
+            if (onboarding && typeof onboarding === "object") {
+              userDoc.heardFrom = String(onboarding.heardFrom || "");
+              userDoc.workRole = String(onboarding.workRole || "");
+              userDoc.referredPromoCode = String(onboarding.referredPromoCode || "");
+              userDoc.myPromoCode = String(onboarding.myPromoCode || "");
+              userDoc.approvalStatus = String(onboarding.approvalStatus || "");
+              userDoc.shareOwnVideos = Boolean(onboarding.shareOwnVideos);
+              userDoc.sharePublicVideos = Boolean(onboarding.sharePublicVideos);
+              userDoc.categories = Array.isArray(onboarding.categories) ? onboarding.categories.slice(0, 20) : [];
+            }
+            var rtdbPromise = dbBase
+              ? fetch(dbBase + "/clipnest/users/" + encodeURIComponent(uidKey) + ".json", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(userDoc)
+                }).then(function (r) {
+                  if (!r.ok) return false;
+                  if (validUser) {
+                    fetch(dbBase + "/clipnest/public_profiles/" + encodeURIComponent(cleanUser) + ".json", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        ownerId: uid,
+                        username: cleanUser,
+                        displayName: safeName,
+                        bio: safeBio,
+                        assignedServerId: userDoc.assignedServerId,
+                        updatedAtMs: nowMs
+                      })
+                    }).catch(function () {});
+                  }
+                  return true;
+                }).catch(function () { return false; })
+              : Promise.resolve(false);
+
+            return rtdbPromise.then(function (ok) {
+              if (ok) {
+                state.assignedServerId = userDoc.assignedServerId;
+                persistLocal();
+                return srv;
+              }
+              return tryIndex(idx + 1);
+            });
+          };
+          return tryIndex(0);
+        }).catch(function () { return null; });
       }
       function earnCoinTick() {
         if (document.hidden) return;
@@ -1638,7 +2246,21 @@
         return fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
       }
 
-      function syncAdminAndFirebase() {
+      function getCacheTtlMs() {
+        return Math.max(1, Math.floor(Number(state.cacheControl.cacheIntervalMinutes) || 5)) * 60000;
+      }
+
+      function isPostsCacheFresh(nowMs) {
+        return Boolean(
+          state.postsCacheTs > 0 &&
+          Array.isArray(state.remotePosts) &&
+          state.remotePosts.length > 0 &&
+          (nowMs - state.postsCacheTs) < getCacheTtlMs()
+        );
+      }
+
+      function syncAdminAndFirebase(options) {
+        var forcePosts = Boolean(options && options.forcePosts);
         var base = cfg.rtdbBase + "/clipnest/";
         return Promise.all([
           fetchJson(base + "ad_slots.json"),
@@ -1652,7 +2274,9 @@
           fetchJson(base + "moderation.json"),
           fetchJson(base + "coin_boost_control.json"),
           fetchJson(base + "direct_links.json"),
-          fetchJson(base + "boosted_videos.json")
+          fetchJson(base + "boosted_videos.json"),
+          fetchJson(base + "reward_schedules.json"),
+          fetchJson(base + "promoter_schedule.json")
         ]).then(function (res) {
           var gotAny = res.some(function (x) { return x !== null; });
           state.adminConnected = gotAny;
@@ -1665,6 +2289,7 @@
             if (!p && s.id === "reels_player_6_reels") p = "REELS_PLAYER";
             if (!p && s.id === "story_bar_single_slot") p = "STORY_BAR";
             if (!p && s.id === "reels_4_card_grid_slot") p = "REELS_FOUR_CARD_GRID";
+            if (!p && s.id === "watch_up_next_slot") p = "WATCH_UP_NEXT";
             if (p) slotMap[p] = s;
           });
           state.adSlots = slotMap;
@@ -1673,8 +2298,13 @@
           state.adminAdScripts = toArray(res[1]).filter(function (s) { return s.enabled !== false && (s.scriptCode || "").trim(); })
             .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0); });
 
-          // Dynamic Servers
-          state.dynamicServers = toArray(res[2]).filter(function (s) { return s.enabled !== false && (s.projectId || s.databaseUrl); });
+          // Dynamic Servers (ordered consistently with Admin Panel for Round-Robin routing)
+          state.dynamicServers = toArray(res[2]).filter(function (s) {
+            return s && s.enabled !== false && (s.projectId || s.databaseUrl);
+          }).sort(function (a, b) {
+            var diff = (Number(a.order) || 0) - (Number(b.order) || 0);
+            return diff !== 0 ? diff : String(a.id || "").localeCompare(String(b.id || ""));
+          });
 
           // Promoted videos
           state.promotedVideos = toArray(res[3]).filter(function (v) { return v.videoLink || v.youtubeVideoId; })
@@ -1711,10 +2341,67 @@
             if (b.youtubeVideoId) boostMap[b.youtubeVideoId] = Math.max(boostMap[b.youtubeVideoId] || 0, exp);
           });
           state.boostedVideos = boostMap;
+          var rsMap = {};
+          if (res[12] && typeof res[12] === "object") {
+            ["A", "B", "C", "D"].forEach(function (code) {
+              var s = res[12][code];
+              if (!s || typeof s !== "object") return;
+              var targetMs = Math.max(0, Math.floor(Number(s.targetTimeMs) || 0));
+              var lockMs = Math.max(0, Math.floor(Number(s.entryLockUntilMs) || 0)) || (targetMs > 0 ? targetMs + (5 * 60 * 60 * 1000) : 0);
+              rsMap[code] = {
+                groupCode: code,
+                enabled: s.enabled === true,
+                dateText: String(s.dateText || "").trim(),
+                dayName: String(s.dayName || "").trim(),
+                timeText: String(s.timeText || "").trim(),
+                targetTimeMs: targetMs,
+                savedAtMs: Math.max(0, Math.floor(Number(s.savedAtMs) || 0)),
+                entryLockUntilMs: lockMs,
+                englishNote: String(s.englishNote || "").trim(),
+                banglaNote: String(s.banglaNote || "").trim(),
+                rewardLinkOrCode: String(s.rewardLinkOrCode || "").trim(),
+                updatedAt: Math.max(0, Math.floor(Number(s.updatedAt) || 0))
+              };
+            });
+          }
+          state.rewardSchedules = rsMap;
+          if (res[13] && typeof res[13] === "object") {
+            state.promoterSchedule = {
+              enabled: res[13].enabled === true,
+              dateText: String(res[13].dateText || "").trim(),
+              dayName: String(res[13].dayName || "").trim(),
+              timeText: String(res[13].timeText || "").trim(),
+              targetTimeMs: Math.max(0, Math.floor(Number(res[13].targetTimeMs) || 0)),
+              englishNote: String(res[13].englishNote || "").trim(),
+              banglaNote: String(res[13].banglaNote || "").trim(),
+              legacySingleReward: String(res[13].rewardLinkOrCode || "").trim(),
+              updatedAt: Math.max(0, Math.floor(Number(res[13].updatedAt) || 0))
+            };
+          } else {
+            state.promoterSchedule = null;
+          }
+          state.myGroupRewardCache = {};
+          state.myPromoterRewardCache = "";
+          state.myPromoterRewardFetchedAt = 0;
+          updateRewardClaimUI();
+          updateProfileRewardCountdown();
 
-          return fetchPostsFromAllServers();
-        }).then(function (posts) {
-          state.remotePosts = posts;
+          var nowCheck = Date.now();
+          if (!forcePosts && isPostsCacheFresh(nowCheck)) {
+            state.lastCacheSource = "cache";
+            return Promise.resolve({ fromCache: true, posts: state.remotePosts });
+          }
+          return fetchPostsFromAllServers().then(function (posts) {
+            return { fromCache: false, posts: posts };
+          });
+        }).then(function (result) {
+          if (result && !result.fromCache) {
+            var maxLimit = Math.max(5, Math.floor(Number(state.cacheControl.maxReadPerCacheFetch) || 30));
+            var limitedPosts = Array.isArray(result.posts) ? result.posts.slice(0, maxLimit) : [];
+            state.remotePosts = limitedPosts;
+            state.lastCacheSource = "live";
+            savePostsCache(limitedPosts, Date.now());
+          }
           rebuildAllPosts();
           renderAll();
           if (state.activeTab === "SETTINGS") updateSettingsUI();
@@ -1787,7 +2474,7 @@
               viewCount: Number(it.viewCount) || 0, likeCount: Number(it.likeCount) || 0,
               commentCount: Number(it.commentCount) || 0, shareCount: Number(it.shareCount) || 0,
               boostExpiresAtMillis: Number(it.boostExpiresAtMillis || it.boostExpiresAtMs) || 0,
-              createdAt: Number(it.createdAt) || 0, isSeed: false
+              createdAt: Number(it.createdAt || it.createdAtMs) || 0, isSeed: false
             };
           }).filter(Boolean);
         }));
@@ -1829,7 +2516,7 @@
                   viewCount: Number(it.viewCount) || 0, likeCount: Number(it.likeCount) || 0,
                   commentCount: Number(it.commentCount) || 0, shareCount: Number(it.shareCount) || 0,
                   boostExpiresAtMillis: Number(it.boostExpiresAtMillis || it.boostExpiresAtMs) || 0,
-                  createdAt: Number(it.createdAt) || 0, isSeed: false
+                  createdAt: Number(it.createdAt || it.createdAtMs) || 0, isSeed: false
                 };
               }).filter(Boolean);
             }));
@@ -1862,33 +2549,159 @@
         });
       }
 
+      function promotionIndexOf(p) {
+        var list = state.promotedVideos || [];
+        for (var i = 0; i < list.length; i++) {
+          var pr = list[i];
+          if ((pr.postId && pr.postId === p.id) || (pr.youtubeVideoId && pr.youtubeVideoId === p.youtubeVideoId)) {
+            return i;
+          }
+        }
+        return -1;
+      }
+
       function isPromotedPost(p) {
-        return state.promotedVideos.some(function (pr) {
-          return (pr.postId && pr.postId === p.id) || (pr.youtubeVideoId && pr.youtubeVideoId === p.youtubeVideoId);
-        });
+        return promotionIndexOf(p) >= 0;
       }
 
       function isBoostedOrPromoted(p, nowMs) {
         return isPromotedPost(p) || (Number(p && p.boostExpiresAtMillis) > nowMs);
       }
 
+      // ===== Balanced Discovery Ranking Algorithm (matches Android FeedDiscoveryRanker.kt) =====
+      // Cycle: 2 Rising (new/under-exposed creators) : 2 Popular : 1 Top-Ranked,
+      // plus 1 Promoted/Boosted : 1 Organic interleaving at the top with anti-farming dampening.
+      function rankDiscoveryFeedWeb(posts, nowMs) {
+        if (!Array.isArray(posts) || posts.length <= 1) return posts ? posts.slice() : [];
+        var NEW_CREATOR_TOTAL_VIEWS = 500;
+        var NEW_VIDEO_VIEWS = 100;
+        var CYCLE_SIZE = 5;
+
+        var creatorTotalViews = {};
+        posts.forEach(function (p) {
+          var aid = String(p.authorId || p.authorUsername || "unknown");
+          creatorTotalViews[aid] = (creatorTotalViews[aid] || 0) + Math.max(0, Number(p.viewCount) || 0);
+        });
+
+        var scored = posts.map(function (post) {
+          var createdMs = Math.max(0, Number(post.createdAtMs || post.createdAt) || nowMs);
+          var ageHours = Math.max(0, (nowMs - createdMs) / 3600000);
+          var freshnessScore = 12.0 / (1.0 + ageHours / 12.0);
+
+          var safeViews = Math.max(0, Number(post.viewCount) || 0);
+          var rawLikes = Math.max(0, Number(post.likeCount) || 0);
+          var rawComments = Math.max(0, Number(post.commentCount) || 0);
+          var rawShares = Math.max(0, Number(post.shareCount) || 0);
+
+          // Anti-farming dampening: cap effective engagement relative to verified views
+          var maxLikes = Math.max(25, safeViews * 2);
+          var maxComments = Math.max(15, safeViews);
+          var maxShares = Math.max(15, safeViews);
+          var effectiveEng = Math.min(rawLikes, maxLikes) * 2 +
+            Math.min(rawComments, maxComments) * 3 +
+            Math.min(rawShares, maxShares) * 4;
+
+          var rawSum = rawLikes + rawComments + rawShares;
+          var isSpikeSuspicious = safeViews >= 10 && rawSum > safeViews * 3;
+          var momentumMult = isSpikeSuspicious ? 0.25 : 1.0;
+          var momentumScore = (Math.log(1 + safeViews) * 1.65 + Math.log(1 + effectiveEng) * 2.1) * momentumMult;
+
+          var aid = String(post.authorId || post.authorUsername || "unknown");
+          var creatorViews = creatorTotalViews[aid] || 0;
+          var isNewCreator = creatorViews < NEW_CREATOR_TOTAL_VIEWS;
+          var isUnderExposed = safeViews < NEW_VIDEO_VIEWS;
+          var isNewDiscovery = isNewCreator || isUnderExposed;
+
+          var coldStartBoost = 0;
+          if (!isSpikeSuspicious) {
+            if (isNewCreator && isUnderExposed) coldStartBoost = 10.5;
+            else if (isNewCreator) coldStartBoost = 8.0;
+            else if (isUnderExposed) coldStartBoost = 4.5;
+          }
+
+          var socialAffinity = (state.followedIds && (state.followedIds[post.authorId] || state.followedIds[post.authorUsername])) ? 3.0 : 0.0;
+          var promoIdx = promotionIndexOf(post);
+          var isBoosted = Number(post.boostExpiresAtMillis) > nowMs;
+
+          return {
+            post: post,
+            score: freshnessScore + momentumScore + coldStartBoost + socialAffinity,
+            createdMs: createdMs,
+            views: safeViews,
+            isNewDiscovery: isNewDiscovery,
+            promoIdx: promoIdx,
+            isBoosted: isBoosted
+          };
+        });
+
+        var promotedQueue = scored.filter(function (s) { return s.promoIdx >= 0 || s.isBoosted; })
+          .sort(function (a, b) {
+            var aIsAdmin = a.promoIdx >= 0 ? 0 : 1;
+            var bIsAdmin = b.promoIdx >= 0 ? 0 : 1;
+            if (aIsAdmin !== bIsAdmin) return aIsAdmin - bIsAdmin;
+            if (aIsAdmin === 0 && a.promoIdx !== b.promoIdx) return a.promoIdx - b.promoIdx;
+            var boostDiff = (Number(b.post.boostExpiresAtMillis) || 0) - (Number(a.post.boostExpiresAtMillis) || 0);
+            if (boostDiff !== 0) return boostDiff;
+            return b.score - a.score;
+          }).map(function (s) { return s.post; });
+
+        var organic = scored.filter(function (s) { return s.promoIdx < 0 && !s.isBoosted; });
+        var risingQueue = organic.filter(function (s) { return s.isNewDiscovery; })
+          .sort(function (a, b) { return (b.score - a.score) || (b.createdMs - a.createdMs); });
+        var popularQueue = organic.filter(function (s) { return !s.isNewDiscovery; })
+          .sort(function (a, b) { return (b.score - a.score) || (b.views - a.views); });
+
+        var organicOrdered = [];
+        if (!risingQueue.length) {
+          popularQueue.forEach(function (x) { organicOrdered.push(x.post); });
+        } else if (!popularQueue.length) {
+          risingQueue.forEach(function (x) { organicOrdered.push(x.post); });
+        } else {
+          var rIdx = 0, pIdx = 0;
+          while (rIdx < risingQueue.length || pIdx < popularQueue.length) {
+            for (var slot = 0; slot < CYCLE_SIZE; slot++) {
+              if (rIdx >= risingQueue.length && pIdx >= popularQueue.length) break;
+              var pickRising;
+              if (slot === 0 || slot === 2) pickRising = rIdx < risingQueue.length;
+              else if (slot === 1 || slot === 3) pickRising = pIdx >= popularQueue.length;
+              else {
+                var rScore = rIdx < risingQueue.length ? risingQueue[rIdx].score : -Infinity;
+                var pScore = pIdx < popularQueue.length ? popularQueue[pIdx].score : -Infinity;
+                pickRising = rScore >= pScore;
+              }
+              if (pickRising && rIdx < risingQueue.length) organicOrdered.push(risingQueue[rIdx++].post);
+              else if (pIdx < popularQueue.length) organicOrdered.push(popularQueue[pIdx++].post);
+              else if (rIdx < risingQueue.length) organicOrdered.push(risingQueue[rIdx++].post);
+            }
+          }
+        }
+
+        if (!promotedQueue.length) return organicOrdered;
+        var finalResult = [];
+        var oIdx = 0;
+        for (var k = 0; k < promotedQueue.length; k++) {
+          finalResult.push(promotedQueue[k]);
+          if (oIdx < organicOrdered.length) finalResult.push(organicOrdered[oIdx++]);
+        }
+        while (oIdx < organicOrdered.length) finalResult.push(organicOrdered[oIdx++]);
+        return finalResult;
+      }
+
       function rebuildAllPosts() {
         var nowMs = Date.now();
         var bm = state.boostedVideos || {};
-        var real = state.userPosts.concat(state.remotePosts)
-          .filter(function (p) { return !state.hiddenIds[p.id] && !isPostModerated(p); })
-          .map(function (p) {
-            var enrichedExp = Math.max(Number(p.boostExpiresAtMillis) || 0, Number(bm[p.id]) || 0, Number(bm[p.youtubeVideoId]) || 0);
-            var out = p;
-            if (isUserAdModerated(out)) out = Object.assign({}, out, { userAdScript: "" });
-            if (enrichedExp !== (Number(out.boostExpiresAtMillis) || 0)) out = Object.assign({}, out, { boostExpiresAtMillis: enrichedExp });
-            return out;
-          });
-
-        // Promote Admin-promoted and actively user-boosted videos naturally near the top with ZERO visible boost badge
-        var promoted = real.filter(function (p) { return isBoostedOrPromoted(p, nowMs); });
-        var normalReal = real.filter(function (p) { return !isBoostedOrPromoted(p, nowMs); });
-        var orderedReal = promoted.concat(normalReal);
+        var byId = {};
+        state.userPosts.concat(state.remotePosts).forEach(function (p) {
+          if (!p || !p.id || state.hiddenIds[p.id] || isPostModerated(p)) return;
+          if (byId[p.id]) return;
+          var enrichedExp = Math.max(Number(p.boostExpiresAtMillis) || 0, Number(bm[p.id]) || 0, Number(bm[p.youtubeVideoId]) || 0);
+          var out = p;
+          if (isUserAdModerated(out)) out = Object.assign({}, out, { userAdScript: "" });
+          if (enrichedExp !== (Number(out.boostExpiresAtMillis) || 0)) out = Object.assign({}, out, { boostExpiresAtMillis: enrichedExp });
+          byId[p.id] = out;
+        });
+        var real = Object.keys(byId).map(function (k) { return byId[k]; });
+        var orderedReal = rankDiscoveryFeedWeb(real, nowMs);
 
         var realLongs = 0, realShorts = 0;
         orderedReal.forEach(function (p) { if (p.postType === "SHORT") realShorts++; else realLongs++; });
@@ -2119,6 +2932,7 @@
         document.getElementById("profile-handle").textContent = "@" + p.username;
         document.getElementById("profile-bio").textContent = p.bio;
         updateProfileCoinChip();
+        updateProfileRewardCountdown();
         document.getElementById("stat-posts").textContent = String(state.userPosts.length);
         document.getElementById("stat-following").textContent = String(Object.keys(state.followedIds).length);
         document.getElementById("stat-liked").textContent = String(Object.keys(state.likedIds).length);
@@ -2269,20 +3083,7 @@
         }
         syncMiniPauseIcon();
         syncWatchLikeBtn(post);
-
-        // User Ad Slot timer driven by Admin Panel user_ad_control.longVideoDelaySeconds
         clearTimeout(state.watchAdTimer);
-        var uAdBox = document.getElementById("watch-user-ad-slot");
-        uAdBox.innerHTML = ""; uAdBox.classList.add("hidden");
-        if (post.userAdScript && post.userAdScript.trim()) {
-          var delayMs = (state.userAdControl.longVideoDelaySeconds || 60) * 1000;
-          state.watchAdTimer = setTimeout(function () {
-            if (state.watchPost && state.watchPost.id === post.id) {
-              uAdBox.appendChild(buildAdElement({ kind: "html", html: post.userAdScript, title: "Creator Ad" }, "ad-slot-card", 120));
-              uAdBox.classList.remove("hidden");
-            }
-          }, delayMs);
-        }
 
         var wf = document.getElementById("watch-follow-btn");
         function syncWF() { wf.textContent = state.followedIds[post.authorId] ? "Following" : "Follow"; wf.className = state.followedIds[post.authorId] ? "btn-gray" : "btn-primary"; }
@@ -2300,12 +3101,22 @@
         document.getElementById("watch-report-btn").onclick = function () { openReportSheet(post); };
 
         var up = document.getElementById("watch-up-next"); up.innerHTML = "";
-        getFilteredPosts().filter(function (p) { return p.postType !== "SHORT" && p.id !== post.id; }).slice(0, 12).forEach(function (nxt) {
+        var upList = getFilteredPosts().filter(function (p) { return p.postType !== "SHORT" && p.id !== post.id; }).slice(0, 12);
+        var upNextAd = resolveAdminAdSpec("WATCH_UP_NEXT", 0);
+        var upNextAdInserted = false;
+        upList.forEach(function (nxt, idx) {
           var row = document.createElement("div"); row.className = "up-next-item";
           row.innerHTML = '<div class="up-next-thumb"><img src="' + thumbUrl(nxt.youtubeVideoId) + '" alt="" loading="lazy"></div><div style="min-width:0;flex:1;"><div class="up-next-title">' + escapeText(nxt.caption) + '</div><div class="post-time" style="margin-top:4px;">' + escapeText(nxt.authorName) + ' • ' + fmtCount(nxt.viewCount) + ' views</div></div>';
           row.onclick = function () { openWatchScreen(nxt, true); };
           up.appendChild(row);
+          if (idx === 1 && upNextAd) {
+            up.appendChild(buildAdElement(upNextAd, "ad-slot-card", 110));
+            upNextAdInserted = true;
+          }
         });
+        if (!upNextAdInserted && upNextAd && upList.length > 0) {
+          up.appendChild(buildAdElement(upNextAd, "ad-slot-card", 110));
+        }
       }
 
       function minimizeWatchToMini(fromPop) {
@@ -2473,17 +3284,6 @@
         if (ind) ind.classList.add("hidden");
         if (img) img.classList.add("hidden");
         slideEl.insertBefore(fr, slideEl.firstChild);
-
-        // User Ad timer inside Reels driven by Admin Panel user_ad_control.reelDelaySeconds
-        if (post.userAdScript && post.userAdScript.trim()) {
-          var delayMs = (state.userAdControl.reelDelaySeconds || 30) * 1000;
-          state.shortsAdTimers[sIdx] = setTimeout(function () {
-            if (state.shortsOpen && state.shortsPlayingSlideIdx === sIdx) {
-              var banner = buildAdElement({ kind: "html", html: post.userAdScript, title: "Creator Ad" }, "reel-user-ad-banner", 90);
-              slideEl.appendChild(banner);
-            }
-          }, delayMs);
-        }
       }
 
       function deactivateAllReelIframes() {
@@ -2615,7 +3415,6 @@
           boostSectionHtml +
           '<label class="form-label">Caption (use @mention to tag)</label><textarea class="form-textarea" id="cp-caption" rows="2" placeholder="Say something about this clip…"></textarea>' +
           '<label class="form-label">Format</label><select class="form-select" id="cp-type"><option value="VIDEO">Long Video</option><option value="SHORT">Short Reel</option><option value="THUMBNAIL">Thumbnail</option></select>' +
-          '<label class="form-label">Optional User Ad Script (Monetag / Adsterra)</label><textarea class="form-textarea" id="cp-ad" rows="2" placeholder="Optional HTML/script ad shown after Admin delay"></textarea>' +
           '<div class="error-text hidden" id="cp-err"></div>' +
           '<button class="btn-primary" style="width:100%;margin-top:12px;" id="cp-submit" type="button">Publish Clip</button>',
           function (el, close) {
@@ -2762,13 +3561,14 @@
                 state.coinBalance = Math.max(0, state.coinBalance - spendCoins);
                 syncCoinWalletToRtdb(state.coinBalance, state.coinLastEarnedAt || Date.now());
               }
+              var nowPostMs = Date.now();
               var np = {
-                id: "web_post_" + Date.now(), authorId: "me", authorName: state.profile.name, authorUsername: state.profile.username,
+                id: "web_post_" + nowPostMs, authorId: getCurrentRewardUserId(), authorName: state.profile.name, authorUsername: state.profile.username,
                 caption: el.querySelector("#cp-caption").value.trim() || "Shared on ClipNest",
                 youtubeVideoId: vid, postType: typeSel.value,
-                userAdScript: el.querySelector("#cp-ad").value.trim(),
+                userAdScript: "",
                 language: "LIVE", relativeTime: "Just now", viewCount: 1, likeCount: 0, commentCount: 0, shareCount: 0,
-                boostExpiresAtMillis: boostExpMs, isSeed: false
+                boostExpiresAtMillis: boostExpMs, createdAt: nowPostMs, createdAtMs: nowPostMs, isSeed: false
               };
               if (boostExpMs > 0) {
                 state.boostedVideos[np.id] = boostExpMs;
@@ -2780,6 +3580,7 @@
               clearPreviewIframe();
               persistLocal(); rebuildAllPosts(); renderAll(); close();
               showToast(totalBoostMins > 0 ? ("Clip published! Boosting for " + formatBoostDuration(totalBoostMins) + ".") : "Clip published!");
+              saveWebsitePostToDynamicServer(np);
             };
           }
         );
@@ -2838,21 +3639,318 @@
         );
       }
 
+      var EP_HEARD_FROM_OPTIONS = [
+        "Facebook", "YouTube", "TikTok", "Likee", "Instagram",
+        "WhatsApp", "IMO", "Telegram", "X (Twitter)", "Snapchat",
+        "Threads", "Pinterest", "Reddit", "Friend / Family", "Google Search", "Other"
+      ];
+      var EP_YT_CATEGORIES = [
+        "Music", "Gaming", "Entertainment", "News & Politics", "Sports",
+        "Education", "Science & Technology", "Howto & Style", "Comedy",
+        "Film & Animation", "People & Blogs", "Pets & Animals", "Travel & Events",
+        "Autos & Vehicles", "Nonprofits & Activism", "Shorts / Reels",
+        "Cooking & Food", "Islamic & Spiritual"
+      ];
+      var EP_TERMS_TEXT =
+        "On ClipNest, you can earn rewards through daily activity — watching videos, uploading videos, and spending time in the app. " +
+        "ClipNest does not offer monthly or yearly rewards. " +
+        "Reward groups are assigned based on your activity, video views, uploads, and time spent on ClipNest, and rewards are distributed per group. " +
+        "Smaller creators receive smaller rewards and larger creators receive larger rewards. " +
+        "The same rule applies to promoters — smaller promoters receive smaller rewards and larger promoters receive larger rewards.";
+
+      function generateLocalPromoCode4(seedInput) {
+        var alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        var raw = "clipnest_promo_v1:" + String(seedInput || "guest").trim().toLowerCase();
+        var h1 = 0x811c9dc5 >>> 0;
+        var h2 = 0x9e3779b9 >>> 0;
+        for (var i = 0; i < raw.length; i++) {
+          var c = raw.charCodeAt(i);
+          h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+          h2 = Math.imul(h2 ^ (c + 31), 0x85ebca6b) >>> 0;
+        }
+        return (
+          alphabet.charAt(h1 & 31) +
+          alphabet.charAt((h1 >>> 5) & 31) +
+          alphabet.charAt(h2 & 31) +
+          alphabet.charAt((h2 >>> 5) & 31)
+        );
+      }
+
+      function getCurrentPromoSeed() {
+        if (state.authUser && state.authUser.uid) return state.authUser.uid;
+        return state.profile.username || state.profile.name || state.coinClientId || "guest";
+      }
+
       function openEditProfileSheet() {
+        var existing = (state.profileOnboarding && state.profileOnboarding.locked) ? state.profileOnboarding : null;
+        var isLocked = Boolean(existing && existing.locked);
+        var draft = {
+          heardFrom: existing ? (existing.heardFrom || "") : "",
+          referredPromoCode: existing ? (existing.referredPromoCode || "") : "",
+          workRole: existing ? (existing.workRole || "") : "",
+          categories: existing && Array.isArray(existing.categories) ? existing.categories.slice() : [],
+          shareOwnVideos: existing ? Boolean(existing.shareOwnVideos) : false,
+          sharePublicVideos: existing ? Boolean(existing.sharePublicVideos) : false,
+          termsChoice: existing ? (existing.termsChoice || "") : "",
+          finalAgreed: existing ? Boolean(existing.finalAgreed) : false
+        };
+
+        var buildHeardChips = function () {
+          return EP_HEARD_FROM_OPTIONS.map(function (opt) {
+            return '<button type="button" class="ep-chip' + (draft.heardFrom === opt ? " active" : "") + '" data-heard="' + escapeText(opt) + '"' + (isLocked ? " disabled" : "") + '>' + escapeText(opt) + '</button>';
+          }).join("");
+        };
+        var buildCategoryChips = function () {
+          return EP_YT_CATEGORIES.map(function (cat) {
+            var active = draft.categories.indexOf(cat) !== -1;
+            return '<button type="button" class="ep-chip' + (active ? " active" : "") + '" data-cat="' + escapeText(cat) + '"' + (isLocked ? " disabled" : "") + '>' + (active ? "✓ " : "") + escapeText(cat) + '</button>';
+          }).join("");
+        };
+        var disAttr = isLocked ? " disabled" : "";
+
+        var lockedBannerHtml = "";
+        if (isLocked) {
+          var isApproved = existing.approvalStatus === "APPROVED";
+          lockedBannerHtml =
+            '<div class="ep-locked-banner' + (isApproved ? "" : " denied") + '">' +
+              (isApproved ? "✅ Status: Approved" : "❌ Status: Not Approved") +
+              '<br>🔒 These details and terms are permanently locked and cannot be edited again.' +
+              (existing.myPromoCode ? ('<br>🎁 Your 4-character promo code: <strong>' + escapeText(existing.myPromoCode) + '</strong> (Copy it from Settings)') : "") +
+            '</div>';
+        }
+
         openSheet(
           '<div class="sheet-head"><h3>Edit Profile</h3><button class="icon-circle-btn" data-close="1" type="button">✕</button></div>' +
           '<label class="form-label">Display Name</label><input class="form-input" id="ep-name" value="' + escapeText(state.profile.name) + '">' +
           '<label class="form-label">Username</label><input class="form-input" id="ep-user" value="' + escapeText(state.profile.username) + '">' +
           '<label class="form-label">Bio</label><textarea class="form-textarea" id="ep-bio" rows="2">' + escapeText(state.profile.bio) + '</textarea>' +
-          '<button class="btn-primary" style="width:100%;margin-top:14px;" id="ep-save" type="button">Save</button>',
+          lockedBannerHtml +
+
+          '<div class="ep-section">' +
+            '<p class="ep-section-title"><span class="ep-num">1</span> Where did you hear about this website or videos?</p>' +
+            '<p class="ep-helper">Select one option</p>' +
+            '<div class="ep-chip-grid" id="ep-heard-grid">' + buildHeardChips() + '</div>' +
+          '</div>' +
+
+          '<div class="ep-section">' +
+            '<p class="ep-section-title"><span class="ep-num">2</span> Promo Code (Optional)</p>' +
+            '<p class="ep-helper">Referred by someone? Enter their 4-character promo code (optional).</p>' +
+            '<input class="form-input" id="ep-ref-promo" maxlength="4" style="text-transform:uppercase;letter-spacing:2px;font-weight:800;" placeholder="e.g. K7M9" value="' + escapeText(draft.referredPromoCode) + '"' + disAttr + '>' +
+          '</div>' +
+
+          '<div class="ep-section">' +
+            '<p class="ep-section-title"><span class="ep-num">3</span> How would you like to earn rewards?</p>' +
+            '<p class="ep-helper">Tick one option (Promoter roles receive a unique 4-character promo code in Settings)</p>' +
+            '<label class="ep-check-card' + (draft.workRole === "CREATOR" ? " active" : "") + '" data-role-card="CREATOR">' +
+              '<input type="checkbox" id="ep-role-creator"' + (draft.workRole === "CREATOR" ? " checked" : "") + disAttr + '>' +
+              '<span><strong>Content Creator Only</strong><br>Do you want to earn rewards only as a Content Creator?</span>' +
+            '</label>' +
+            '<label class="ep-check-card' + (draft.workRole === "PROMOTER" ? " active" : "") + '" data-role-card="PROMOTER">' +
+              '<input type="checkbox" id="ep-role-promoter"' + (draft.workRole === "PROMOTER" ? " checked" : "") + disAttr + '>' +
+              '<span><strong>ClipNest Promoter Only</strong><br>Do you want to earn rewards by promoting ClipNest videos on Facebook, YouTube, TikTok, Likee, Instagram, X (Twitter), WhatsApp, IMO, Telegram, Snapchat, Threads, or Pinterest?</span>' +
+            '</label>' +
+            '<label class="ep-check-card' + (draft.workRole === "BOTH" ? " active" : "") + '" data-role-card="BOTH">' +
+              '<input type="checkbox" id="ep-role-both"' + (draft.workRole === "BOTH" ? " checked" : "") + disAttr + '>' +
+              '<span><strong>Content Creator &amp; Promoter (Double Reward)</strong><br>Do you want to work as both a Content Creator and ClipNest Promoter to earn double rewards?</span>' +
+            '</label>' +
+          '</div>' +
+
+          '<div class="ep-section">' +
+            '<p class="ep-section-title"><span class="ep-num">4</span> YouTube Embed Video Categories</p>' +
+            '<p class="ep-helper">Which types of YouTube embed videos will you share? Select one or more.</p>' +
+            '<div class="ep-chip-grid" id="ep-cat-grid">' + buildCategoryChips() + '</div>' +
+          '</div>' +
+
+          '<div class="ep-section">' +
+            '<p class="ep-section-title"><span class="ep-num">5</span> Video Sharing Preference</p>' +
+            '<label class="ep-check-card' + (draft.shareOwnVideos ? " active" : "") + '" id="ep-own-card">' +
+              '<input type="checkbox" id="ep-own-videos"' + (draft.shareOwnVideos ? " checked" : "") + disAttr + '>' +
+              '<span>Will you share your own YouTube embed videos?</span>' +
+            '</label>' +
+            '<label class="ep-check-card' + (draft.sharePublicVideos ? " active" : "") + '" id="ep-public-card">' +
+              '<input type="checkbox" id="ep-public-videos"' + (draft.sharePublicVideos ? " checked" : "") + disAttr + '>' +
+              '<span>Will you share public YouTube embed videos?</span>' +
+            '</label>' +
+          '</div>' +
+
+          '<div class="ep-section">' +
+            '<p class="ep-section-title"><span class="ep-num">6</span> ClipNest Terms &amp; Conditions</p>' +
+            '<div class="ep-terms-box">' + escapeText(EP_TERMS_TEXT) + '</div>' +
+            '<label class="ep-check-card yes' + (draft.termsChoice === "YES" ? " active" : "") + '" id="ep-terms-yes-card">' +
+              '<input type="checkbox" id="ep-terms-yes"' + (draft.termsChoice === "YES" ? " checked" : "") + disAttr + '>' +
+              '<span><strong>Yes</strong> — I agree to these terms (Eligible for approval)</span>' +
+            '</label>' +
+            '<label class="ep-check-card no' + (draft.termsChoice === "NO" ? " active" : "") + '" id="ep-terms-no-card">' +
+              '<input type="checkbox" id="ep-terms-no"' + (draft.termsChoice === "NO" ? " checked" : "") + disAttr + '>' +
+              '<span><strong>No</strong> — I do not agree (Will not receive approval)</span>' +
+            '</label>' +
+          '</div>' +
+
+          (isLocked ? "" :
+            '<label class="ep-final-agree" id="ep-final-agree-label">' +
+              '<input type="checkbox" id="ep-final-agree"' + (draft.finalAgreed ? " checked" : "") + '>' +
+              '<span>Do you agree to all ClipNest terms? (Once saved, these choices cannot be changed)</span>' +
+            '</label>'
+          ) +
+          '<div class="ep-err hidden" id="ep-err"></div>' +
+          '<button class="ep-save-green" id="ep-save" type="button">' + (isLocked ? "Save Name &amp; Bio" : "Save") + '</button>',
           function (el, close) {
             el.querySelector('[data-close="1"]').onclick = close;
+            var errEl = el.querySelector("#ep-err");
+            var showErr = function (msg) {
+              if (!errEl) return;
+              errEl.textContent = msg;
+              errEl.classList.remove("hidden");
+            };
+            var clearErr = function () { if (errEl) errEl.classList.add("hidden"); };
+
+            if (!isLocked) {
+              el.querySelector("#ep-heard-grid").onclick = function (e) {
+                var btn = e.target.closest("[data-heard]");
+                if (!btn) return;
+                draft.heardFrom = btn.getAttribute("data-heard");
+                el.querySelectorAll("[data-heard]").forEach(function (b) {
+                  b.classList.toggle("active", b.getAttribute("data-heard") === draft.heardFrom);
+                });
+                clearErr();
+              };
+
+              var roleBoxes = {
+                CREATOR: el.querySelector("#ep-role-creator"),
+                PROMOTER: el.querySelector("#ep-role-promoter"),
+                BOTH: el.querySelector("#ep-role-both")
+              };
+              var syncRoleUI = function (picked) {
+                draft.workRole = picked;
+                ["CREATOR", "PROMOTER", "BOTH"].forEach(function (key) {
+                  roleBoxes[key].checked = (picked === key);
+                  var card = el.querySelector('[data-role-card="' + key + '"]');
+                  if (card) card.classList.toggle("active", picked === key);
+                });
+                clearErr();
+              };
+              ["CREATOR", "PROMOTER", "BOTH"].forEach(function (key) {
+                roleBoxes[key].onchange = function () {
+                  syncRoleUI(this.checked ? key : "");
+                };
+              });
+
+              el.querySelector("#ep-cat-grid").onclick = function (e) {
+                var btn = e.target.closest("[data-cat]");
+                if (!btn) return;
+                var cat = btn.getAttribute("data-cat");
+                var idx = draft.categories.indexOf(cat);
+                if (idx === -1) draft.categories.push(cat);
+                else draft.categories.splice(idx, 1);
+                var active = draft.categories.indexOf(cat) !== -1;
+                btn.classList.toggle("active", active);
+                btn.textContent = (active ? "✓ " : "") + cat;
+                clearErr();
+              };
+
+              var ownBox = el.querySelector("#ep-own-videos");
+              var pubBox = el.querySelector("#ep-public-videos");
+              ownBox.onchange = function () {
+                draft.shareOwnVideos = ownBox.checked;
+                el.querySelector("#ep-own-card").classList.toggle("active", ownBox.checked);
+                clearErr();
+              };
+              pubBox.onchange = function () {
+                draft.sharePublicVideos = pubBox.checked;
+                el.querySelector("#ep-public-card").classList.toggle("active", pubBox.checked);
+                clearErr();
+              };
+
+              var yesBox = el.querySelector("#ep-terms-yes");
+              var noBox = el.querySelector("#ep-terms-no");
+              var finalBox = el.querySelector("#ep-final-agree");
+              yesBox.onchange = function () {
+                if (yesBox.checked) {
+                  draft.termsChoice = "YES";
+                  noBox.checked = false;
+                } else {
+                  draft.termsChoice = "";
+                }
+                el.querySelector("#ep-terms-yes-card").classList.toggle("active", draft.termsChoice === "YES");
+                el.querySelector("#ep-terms-no-card").classList.toggle("active", draft.termsChoice === "NO");
+                clearErr();
+              };
+              noBox.onchange = function () {
+                if (noBox.checked) {
+                  draft.termsChoice = "NO";
+                  yesBox.checked = false;
+                } else {
+                  draft.termsChoice = "";
+                }
+                el.querySelector("#ep-terms-yes-card").classList.toggle("active", draft.termsChoice === "YES");
+                el.querySelector("#ep-terms-no-card").classList.toggle("active", draft.termsChoice === "NO");
+                clearErr();
+              };
+              if (finalBox) {
+                finalBox.onchange = function () {
+                  draft.finalAgreed = finalBox.checked;
+                  clearErr();
+                };
+              }
+            }
+
             el.querySelector("#ep-save").onclick = function () {
-              state.profile.name = el.querySelector("#ep-name").value.trim() || "ClipNest Creator";
+              clearErr();
+              var cleanName = el.querySelector("#ep-name").value.trim() || "ClipNest Creator";
               var u = el.querySelector("#ep-user").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+              var cleanBio = el.querySelector("#ep-bio").value.trim();
+
+              if (!isLocked) {
+                if (!draft.heardFrom) { showErr("Step 1: Please select where you heard about ClipNest."); return; }
+                if (!draft.workRole) { showErr("Step 3: Please choose Creator, Promoter, or Both."); return; }
+                if (!draft.categories.length) { showErr("Step 4: Please select at least one YouTube video category."); return; }
+                if (!draft.shareOwnVideos && !draft.sharePublicVideos) { showErr("Step 5: Please tick at least one video sharing preference."); return; }
+                if (draft.termsChoice !== "YES" && draft.termsChoice !== "NO") { showErr("Step 6: Please select Yes or No for the Terms & Conditions."); return; }
+                if (draft.termsChoice === "YES" && !draft.finalAgreed) { showErr("Please tick 'Do you agree to all ClipNest terms?' before saving."); return; }
+
+                var refInput = el.querySelector("#ep-ref-promo");
+                var refPromo = refInput ? refInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) : "";
+                var needsPromo = (draft.workRole === "PROMOTER" || draft.workRole === "BOTH");
+                var myPromoCode = needsPromo ? generateLocalPromoCode4(getCurrentPromoSeed()) : "";
+                var approvalStatus = (draft.termsChoice === "YES" && draft.finalAgreed) ? "APPROVED" : "NOT_APPROVED";
+
+                state.profileOnboarding = {
+                  locked: true,
+                  lockedAtMs: Date.now(),
+                  heardFrom: draft.heardFrom,
+                  referredPromoCode: refPromo,
+                  workRole: draft.workRole,
+                  categories: draft.categories.slice(),
+                  shareOwnVideos: draft.shareOwnVideos,
+                  sharePublicVideos: draft.sharePublicVideos,
+                  termsChoice: draft.termsChoice,
+                  finalAgreed: draft.finalAgreed,
+                  approvalStatus: approvalStatus,
+                  myPromoCode: myPromoCode
+                };
+              }
+
+              state.profile.name = cleanName;
               if (u.length >= 3) state.profile.username = u.slice(0, 30);
-              state.profile.bio = el.querySelector("#ep-bio").value.trim();
-              persistLocal(); renderProfile(); close(); showToast("Profile updated");
+              state.profile.bio = cleanBio;
+              persistLocal();
+              if (!isLocked && state.profileOnboarding) {
+                syncPromoterOnboardingToRtdb(state.profileOnboarding, cleanName, state.profile.username);
+              }
+              saveWebsiteUserDocToDynamicServer(state.profile, state.profileOnboarding);
+              renderProfile();
+              updateSettingsUI();
+              close();
+              if (!isLocked) {
+                var ob = state.profileOnboarding;
+                if (ob.approvalStatus === "APPROVED") {
+                  showToast(ob.myPromoCode ? ("Approved! Your Promo Code: " + ob.myPromoCode) : "Profile saved & Approved!");
+                } else {
+                  showToast("Saved (Not Approved)");
+                }
+              } else {
+                showToast("Profile updated");
+              }
             };
           }
         );
@@ -2923,65 +4021,492 @@
 
         document.getElementById("settings-video-limit").textContent =
           state.videoControl.limitEnabled ? (state.videoControl.dailyLimit + " embed link(s)/day") : "Unlimited";
-        document.getElementById("settings-user-ad-delay").textContent =
-          "Long: " + state.userAdControl.longVideoDelaySeconds + "s • Reel: " + state.userAdControl.reelDelaySeconds + "s";
 
-        // Meta Verify Card (User App parity)
-        var uname = state.profile.username || "clipnest_user";
-        var personalUrl = window.location.origin + window.location.pathname + "?u=" + uname;
-        document.getElementById("meta-personal-title").textContent = "Your Personal Link (@" + uname + ")";
-        document.getElementById("settings-channel-url").textContent = personalUrl;
-        document.getElementById("meta-url-helper").textContent = "Submit this URL in Monetag / Adsterra. Only your own <meta> tags load at /u/" + uname + ".";
-
-        var mc = state.metaTagControl || { monetagBoxEnabled: true, adsterraBoxEnabled: true, dailySaveLimitEnabled: false, dailySaveLimit: 3 };
-        var monetagOn = mc.monetagBoxEnabled !== false;
-        var adsterraOn = mc.adsterraBoxEnabled !== false;
-        var anyOn = monetagOn || adsterraOn;
-        var hasSaved = Boolean((state.metaVerify.monetag || "").trim() || (state.metaVerify.adsterra || "").trim());
-        var pill = document.getElementById("meta-status-pill");
-        pill.textContent = hasSaved ? "Active" : "Monetag & Adsterra";
-
-        var today = todayKey();
-        var used = state.metaSaveQuota.day === today ? state.metaSaveQuota.count : 0;
-        var limit = Math.max(1, Math.min(100, Number(mc.dailySaveLimit) || 3));
-        var limitOn = Boolean(mc.dailySaveLimitEnabled);
-        var exhausted = limitOn && used >= limit;
-        var quotaBanner = document.getElementById("meta-quota-banner");
-        if (limitOn) {
-          quotaBanner.classList.remove("hidden");
-          quotaBanner.classList.toggle("exhausted", exhausted);
-          quotaBanner.textContent = exhausted
-            ? ("Daily save limit reached (" + used + " / " + limit + "). Please try again tomorrow.")
-            : ("Daily meta tag saves: " + used + " / " + limit + " (" + Math.max(0, limit - used) + " left)");
-        } else {
-          quotaBanner.classList.add("hidden");
+        var cacheEl = document.getElementById("settings-cache-status");
+        if (cacheEl) {
+          var ttlMin = Math.max(1, Math.floor(Number(state.cacheControl.cacheIntervalMinutes) || 5));
+          var maxReads = Math.max(5, Math.floor(Number(state.cacheControl.maxReadPerCacheFetch) || 30));
+          var ageText = "No cache yet";
+          if (state.postsCacheTs > 0) {
+            var ageMin = Math.max(0, Math.floor((Date.now() - state.postsCacheTs) / 60000));
+            ageText = ageMin === 0 ? "Cached just now" : ("Cached " + ageMin + "m ago");
+          }
+          cacheEl.textContent = ttlMin + " min TTL • Max " + maxReads + " reads • " + ageText;
         }
 
-        document.getElementById("meta-all-disabled-notice").classList.toggle("hidden", anyOn);
-        document.getElementById("meta-monetag-group").classList.toggle("hidden", !monetagOn);
-        document.getElementById("meta-adsterra-group").classList.toggle("hidden", !adsterraOn);
-        var partNote = document.getElementById("meta-partial-disabled-note");
-        if (anyOn && (!monetagOn || !adsterraOn)) {
-          partNote.classList.remove("hidden");
-          partNote.textContent = (!monetagOn ? "Monetag" : "Adsterra") + " meta tag verification is currently turned off.";
-        } else {
-          partNote.classList.add("hidden");
-        }
+        updateRewardClaimUI();
 
-        var mi = document.getElementById("meta-monetag-input");
-        var ai = document.getElementById("meta-adsterra-input");
-        mi.value = state.metaVerify.monetag || "";
-        ai.value = state.metaVerify.adsterra || "";
-        mi.disabled = exhausted;
-        ai.disabled = exhausted;
-        document.getElementById("meta-save-btn").disabled = !anyOn || exhausted;
-        document.getElementById("meta-delete-btn").disabled = !hasSaved && !mi.value.trim() && !ai.value.trim();
-        document.getElementById("meta-verify-error").classList.add("hidden");
+        var promoCard = document.getElementById("settings-promo-card");
+        var ob = state.profileOnboarding;
+        if (promoCard) {
+          if (ob && ob.locked && ob.myPromoCode && (ob.workRole === "PROMOTER" || ob.workRole === "BOTH")) {
+            promoCard.classList.remove("hidden");
+            document.getElementById("settings-promo-value").textContent = ob.myPromoCode;
+            document.getElementById("settings-promo-role").textContent =
+              ob.workRole === "BOTH" ? "Content Creator & Promoter (Double Reward)" : "ClipNest Promoter";
+            var appPill = document.getElementById("settings-approval-pill");
+            if (appPill) {
+              appPill.textContent = ob.approvalStatus === "APPROVED" ? "✅ Approved" : "❌ Not Approved";
+              appPill.style.color = ob.approvalStatus === "APPROVED" ? "#15803D" : "#B91C1C";
+            }
+            var copyPromoBtn = document.getElementById("settings-copy-promo-btn");
+            if (copyPromoBtn) {
+              copyPromoBtn.onclick = function () {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(ob.myPromoCode).catch(function () {});
+                }
+                showToast("Promo code copied: " + ob.myPromoCode);
+              };
+            }
+            updatePromoterRewardBoxUI(ob.myPromoCode);
+          } else {
+            promoCard.classList.add("hidden");
+          }
+        }
 
         window.__CLIPNEST_ADMIN_META_PROMISE__.then(function (r) {
-          document.getElementById("settings-meta-status").textContent = r && r.injectedCount > 0 ? r.injectedCount + " site meta tag(s) active" : "Ready";
+          var metaEl = document.getElementById("settings-meta-status");
+          if (metaEl) metaEl.textContent = r && r.injectedCount > 0 ? r.injectedCount + " site meta tag(s) active" : "Ready";
         });
       }
+
+      // ===== Silent Promoter & Per-User Split Reward RTDB Helpers =====
+      function sanitizeRtdbKey(raw) {
+        return String(raw || "unknown").trim().replace(/[.#$\[\]\/\s]+/g, "_").slice(0, 120) || "unknown";
+      }
+      function getCurrentRewardUserId() {
+        if (state.authUser && state.authUser.uid) return String(state.authUser.uid).trim();
+        if (state.profile && state.profile.username) return String(state.profile.username).trim();
+        return state.coinClientId || "guest";
+      }
+      function syncPromoterOnboardingToRtdb(ob, displayName, username) {
+        try {
+          var base = cfg.rtdbBase + "/clipnest/promoters/";
+          var now = Date.now();
+          var uid = getCurrentRewardUserId();
+          var email = (state.authUser && state.authUser.email) ? String(state.authUser.email).trim() : "";
+          var safeName = String(displayName || "ClipNest User").trim().slice(0, 80);
+          var safeUser = String(username || "").trim().replace(/^@/, "").slice(0, 40);
+          if (ob.myPromoCode && ob.myPromoCode.length === 4 && (ob.workRole === "PROMOTER" || ob.workRole === "BOTH")) {
+            fetch(base + encodeURIComponent(ob.myPromoCode) + ".json", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                promoCode: ob.myPromoCode,
+                userId: uid,
+                displayName: safeName,
+                username: safeUser,
+                email: email,
+                workRole: ob.workRole,
+                approvalStatus: ob.approvalStatus || "",
+                updatedAtMs: now
+              })
+            }).catch(function () {});
+          }
+          var refCode = String(ob.referredPromoCode || "").trim().toUpperCase();
+          if (refCode.length === 4 && refCode !== ob.myPromoCode) {
+            var refKey = sanitizeRtdbKey(uid);
+            fetch(base + encodeURIComponent(refCode) + "/referrals/" + encodeURIComponent(refKey) + ".json", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId: uid,
+                displayName: safeName,
+                username: safeUser,
+                savedAtMs: now
+              })
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }
+      function fetchMyGroupRewardIfNeeded(groupCode, onReady) {
+        var uidKey = sanitizeRtdbKey(getCurrentRewardUserId());
+        var cacheKey = groupCode + "::" + uidKey;
+        if (state.myGroupRewardCache && Object.prototype.hasOwnProperty.call(state.myGroupRewardCache, cacheKey)) {
+          return state.myGroupRewardCache[cacheKey];
+        }
+        if (!state.myGroupRewardCache) state.myGroupRewardCache = {};
+        state.myGroupRewardCache[cacheKey] = "";
+        var url = cfg.rtdbBase + "/clipnest/reward_user_rewards/" + encodeURIComponent(groupCode) + "/" + encodeURIComponent(uidKey) + ".json";
+        fetchJson(url).then(function (obj) {
+          var val = (obj && typeof obj.reward === "string") ? obj.reward.trim() : "";
+          state.myGroupRewardCache[cacheKey] = val;
+          if (typeof onReady === "function") onReady(val);
+        }).catch(function () {});
+        return "";
+      }
+      function updatePromoterRewardBoxUI(myPromoCode) {
+        var wrap = document.getElementById("settings-promoter-reward-wrap");
+        if (!wrap) return;
+        var ps = state.promoterSchedule;
+        if (!ps || !ps.enabled || !ps.targetTimeMs) {
+          wrap.classList.add("hidden");
+          return;
+        }
+        ensureRewardTickTimer();
+        wrap.classList.remove("hidden");
+        var nowMs = Date.now();
+        var unlocked = nowMs >= ps.targetTimeMs;
+        var titleEl = document.getElementById("settings-promoter-reward-title");
+        var enEl = document.getElementById("settings-promoter-reward-note-en");
+        var bnEl = document.getElementById("settings-promoter-reward-note-bn");
+        var unlWrap = document.getElementById("settings-promoter-reward-unlocked");
+        var valEl = document.getElementById("settings-promoter-reward-value");
+        var copyBtn = document.getElementById("settings-promoter-reward-copy");
+        var openLink = document.getElementById("settings-promoter-reward-open");
+        if (titleEl) {
+          titleEl.textContent = unlocked
+            ? "Promoter Reward Unlocked"
+            : ("Next Promoter Reward: " + formatRewardCountdown(ps.targetTimeMs - nowMs));
+        }
+        if (enEl) {
+          enEl.textContent = ps.englishNote || "";
+          enEl.classList.toggle("hidden", !ps.englishNote);
+        }
+        if (bnEl) {
+          bnEl.textContent = ps.banglaNote || "";
+          bnEl.classList.toggle("hidden", !ps.banglaNote);
+        }
+        if (!unlocked) {
+          if (unlWrap) unlWrap.classList.add("hidden");
+          return;
+        }
+        if (state.myPromoterRewardFetchedAt <= 0 && myPromoCode && myPromoCode.length === 4) {
+          state.myPromoterRewardFetchedAt = nowMs;
+          fetchJson(cfg.rtdbBase + "/clipnest/promoter_user_rewards/" + encodeURIComponent(myPromoCode.toUpperCase()) + ".json")
+            .then(function (obj) {
+              state.myPromoterRewardCache = (obj && typeof obj.reward === "string") ? obj.reward.trim() : "";
+              updatePromoterRewardBoxUI(myPromoCode);
+            }).catch(function () {});
+        }
+        var activeReward = state.myPromoterRewardCache || ps.legacySingleReward || "";
+        if (!activeReward) {
+          if (unlWrap) unlWrap.classList.add("hidden");
+          return;
+        }
+        if (unlWrap) unlWrap.classList.remove("hidden");
+        if (valEl) valEl.textContent = activeReward;
+        if (copyBtn) {
+          copyBtn.onclick = function () {
+            copyText(activeReward);
+            copyBtn.textContent = "Copied!";
+            setTimeout(function () { if (copyBtn) copyBtn.textContent = "Copy Reward"; }, 1800);
+          };
+        }
+        if (openLink) {
+          var isLink = isSafeHttpUrl(activeReward);
+          openLink.classList.toggle("hidden", !isLink);
+          if (isLink) openLink.href = activeReward;
+        }
+      }
+
+      // ===== Reward Claim (1,000+ Followers • Infinite 4-Group Division D/C/B/A • Isolated & Read-Only) =====
+      function formatInt(n) {
+        try { return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString("en-US"); }
+        catch (_) { return String(Math.max(0, Math.floor(Number(n) || 0))); }
+      }
+      function getCurrentFollowerCount() {
+        var fromProfile = state.profile && Number(state.profile.followerCount);
+        if (isFinite(fromProfile) && fromProfile > 0) return Math.floor(fromProfile);
+        return 0;
+      }
+      function resolveRewardGroup(rawFollowers) {
+        var count = Math.max(0, Math.floor(Number(rawFollowers) || 0));
+        if (count < 1000) {
+          return { unlocked: false, followerCount: count, code: "", label: "", cycle: 0, rangeStart: 0, rangeEnd: 999, remaining: 1000 - count };
+        }
+        var k = Math.floor(count / 1000);       // 1 for 1K, 2 for 2K, 3 for 3K, 4 for 4K, 5 for 5K...
+        var zeroBased = k - 1;                  // 0->D, 1->C, 2->B, 3->A, repeating infinitely
+        var codes = ["D", "C", "B", "A"];
+        var code = codes[zeroBased % 4];
+        var cycle = Math.floor(zeroBased / 4) + 1;
+        var rangeStart = k * 1000;
+        var rangeEnd = rangeStart + 999;
+        return { unlocked: true, followerCount: count, code: code, label: "Group " + code, cycle: cycle, rangeStart: rangeStart, rangeEnd: rangeEnd, remaining: 0 };
+      }
+      var REWARD_JOIN_STORAGE_KEY = "clipnest_reward_group_joined_v1";
+      var rewardTickIntervalId = null;
+      var rewardModalOpen = false;
+      function formatRewardCountdown(ms) {
+        var totalSec = Math.max(0, Math.floor(ms / 1000));
+        var days = Math.floor(totalSec / 86400);
+        var hrs = Math.floor((totalSec % 86400) / 3600);
+        var mins = Math.floor((totalSec % 3600) / 60);
+        var secs = totalSec % 60;
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        return days > 0 ? (days + "d " + pad(hrs) + ":" + pad(mins) + ":" + pad(secs)) : (pad(hrs) + ":" + pad(mins) + ":" + pad(secs));
+      }
+      function getRewardJoinMap() {
+        try { return JSON.parse(localStorage.getItem(REWARD_JOIN_STORAGE_KEY) || "{}") || {}; } catch (e) { return {}; }
+      }
+      function getRewardMembershipKey(groupCode) {
+        var uid = (state.authUser && state.authUser.uid) || (state.profile && state.profile.username) || "guest";
+        return String(uid).trim() + "_" + String(groupCode || "").toUpperCase();
+      }
+      function ensureRewardJoinedAtMs(res, schedule, nowMs) {
+        if (!res || !res.unlocked || !res.code) return 0;
+        var map = getRewardJoinMap();
+        var k = getRewardMembershipKey(res.code);
+        var existing = Number(map[k]) || 0;
+        if (existing > 0) return existing;
+        // Do NOT allow new users to join while an active schedule's 5-hour lock window is active.
+        if (schedule && schedule.enabled && schedule.targetTimeMs > 0 && nowMs < schedule.entryLockUntilMs) {
+          return 0;
+        }
+        map[k] = nowMs;
+        try { localStorage.setItem(REWARD_JOIN_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
+        return nowMs;
+      }
+      function getAssignedRewardSchedule(res) {
+        if (!res || !res.unlocked || !res.code || !state.rewardSchedules) return null;
+        var s = state.rewardSchedules[res.code];
+        if (!s || !s.enabled || !s.targetTimeMs || s.groupCode !== res.code) return null;
+        return s;
+      }
+      function isRewardEntryLocked(schedule, joinedAtMs, nowMs) {
+        if (!schedule || !schedule.enabled || !schedule.targetTimeMs) return false;
+        if (nowMs >= schedule.entryLockUntilMs) return false;
+        if (schedule.savedAtMs <= 0) return false;
+        return joinedAtMs <= 0 || joinedAtMs > schedule.savedAtMs;
+      }
+      function ensureRewardTickTimer() {
+        if (rewardTickIntervalId) return;
+        rewardTickIntervalId = setInterval(function () {
+          updateProfileRewardCountdown();
+          if (state.activeTab === "SETTINGS") {
+            updateRewardClaimUI();
+            if (state.profileOnboarding && state.profileOnboarding.myPromoCode) {
+              updatePromoterRewardBoxUI(state.profileOnboarding.myPromoCode);
+            }
+          }
+          if (rewardModalOpen) renderRewardClaimModalBody();
+        }, 1000);
+      }
+      function updateProfileRewardCountdown() {
+        var btn = document.getElementById("profile-reward-countdown");
+        if (!btn) return;
+        var res = resolveRewardGroup(getCurrentFollowerCount());
+        var sched = getAssignedRewardSchedule(res);
+        if (!res.unlocked || !sched) {
+          btn.classList.add("hidden");
+          return;
+        }
+        ensureRewardTickTimer();
+        var nowMs = Date.now();
+        var joinedAtMs = ensureRewardJoinedAtMs(res, sched, nowMs);
+        var entryLocked = isRewardEntryLocked(sched, joinedAtMs, nowMs);
+        var rewardLive = nowMs >= sched.targetTimeMs;
+        btn.classList.remove("hidden");
+        btn.classList.toggle("locked", entryLocked);
+        btn.classList.toggle("live", !entryLocked && rewardLive);
+        var glyph = document.getElementById("profile-reward-icon-glyph");
+        var title = document.getElementById("profile-reward-title");
+        var sub = document.getElementById("profile-reward-sub");
+        if (entryLocked) {
+          if (glyph) glyph.textContent = "🔒";
+          if (title) title.textContent = res.label + " • New Entry Locked";
+          if (sub) sub.textContent = "Reopens in " + formatRewardCountdown(sched.entryLockUntilMs - nowMs);
+        } else if (rewardLive) {
+          if (glyph) glyph.textContent = "🎁";
+          if (title) title.textContent = res.label + " • Reward Available!";
+          if (sub) sub.textContent = "Tap to claim your reward link / code";
+        } else {
+          if (glyph) glyph.textContent = "⏱";
+          if (title) title.textContent = res.label + " Reward Countdown";
+          if (sub) sub.textContent = formatRewardCountdown(sched.targetTimeMs - nowMs) + " left" + (sched.dayName ? " • " + sched.dayName : "");
+        }
+      }
+      function updateRewardClaimUI() {
+        var card = document.getElementById("settings-reward-claim-card");
+        if (!card) return;
+        var res = resolveRewardGroup(getCurrentFollowerCount());
+        var sched = getAssignedRewardSchedule(res);
+        var nowMs = Date.now();
+        var iconBox = document.getElementById("reward-card-icon-box");
+        var lockIcon = document.getElementById("reward-icon-lock");
+        var trophyIcon = document.getElementById("reward-icon-trophy");
+        var pill = document.getElementById("reward-card-group-pill");
+        var sub = document.getElementById("reward-card-subtitle");
+        var arrow = document.getElementById("reward-card-arrow");
+        var progWrap = document.getElementById("reward-card-progress-wrap");
+        var progFill = document.getElementById("reward-card-progress-fill");
+        var note = document.getElementById("reward-card-note");
+        card.disabled = !res.unlocked;
+        if (iconBox) iconBox.classList.toggle("unlocked", res.unlocked);
+        if (lockIcon) lockIcon.classList.toggle("hidden", res.unlocked);
+        if (trophyIcon) trophyIcon.classList.toggle("hidden", !res.unlocked);
+        if (arrow) arrow.classList.toggle("hidden", !res.unlocked);
+        if (res.unlocked) {
+          if (pill) {
+            pill.textContent = res.label;
+            pill.className = "reward-group-pill group-" + res.code;
+          }
+          if (sched) {
+            ensureRewardTickTimer();
+            var joinedAtMs = ensureRewardJoinedAtMs(res, sched, nowMs);
+            if (isRewardEntryLocked(sched, joinedAtMs, nowMs)) {
+              if (sub) sub.textContent = "Entry locked • reopens in " + formatRewardCountdown(sched.entryLockUntilMs - nowMs);
+            } else if (nowMs >= sched.targetTimeMs) {
+              if (sub) sub.textContent = "Reward LIVE now! Tap to view link / code";
+            } else {
+              if (sub) sub.textContent = "Next reward in " + formatRewardCountdown(sched.targetTimeMs - nowMs);
+            }
+          } else if (sub) {
+            sub.textContent = "Cycle " + formatInt(res.cycle) + " • " + formatInt(res.followerCount) + " followers";
+          }
+          if (progWrap) progWrap.classList.add("hidden");
+        } else {
+          if (pill) { pill.textContent = ""; pill.className = "reward-group-pill hidden"; }
+          if (sub) sub.textContent = "Locked • " + formatInt(res.followerCount) + " / 1,000 followers";
+          if (progWrap) progWrap.classList.remove("hidden");
+          if (progFill) progFill.style.width = Math.min(100, Math.round((res.followerCount / 1000) * 100)) + "%";
+          if (note) note.textContent = "Reach 1,000 followers to unlock your private Reward Claim group (" + formatInt(res.remaining) + " more needed).";
+        }
+      }
+      function renderRewardClaimModalBody() {
+        var res = resolveRewardGroup(getCurrentFollowerCount());
+        var content = document.getElementById("reward-modal-content");
+        if (!content || !res.unlocked) return;
+        var nowMs = Date.now();
+        var sched = getAssignedRewardSchedule(res);
+        var joinedAtMs = ensureRewardJoinedAtMs(res, sched, nowMs);
+        var entryLocked = isRewardEntryLocked(sched, joinedAtMs, nowMs);
+        var rewardLive = sched && nowMs >= sched.targetTimeMs;
+
+        // Strictly render ONLY the user's own assigned group — never expose any other group or chat!
+        var html =
+          '<div class="reward-hero-card group-' + res.code + '">' +
+            '<div style="display:flex;align-items:center;gap:12px;">' +
+              '<div class="reward-hero-circle">' + res.code + '</div>' +
+              '<div>' +
+                '<div style="font-size:22px;font-weight:900;line-height:1.15;">' + res.label + '</div>' +
+                '<div style="font-size:12.5px;font-weight:700;opacity:0.85;margin-top:2px;">Cycle ' + formatInt(res.cycle) + ' • ' + formatInt(res.rangeStart) + '–' + formatInt(res.rangeEnd) + ' followers</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="font-size:14px;font-weight:800;">Your followers: ' + formatInt(res.followerCount) + '</div>' +
+          '</div>';
+
+        if (sched && entryLocked) {
+          html +=
+            '<div class="reward-schedule-card locked">' +
+              '<div style="font-size:32px;line-height:1;" aria-hidden="true">🔒</div>' +
+              '<div style="font-size:16px;font-weight:900;color:#92400E;">New Member Entry Locked</div>' +
+              '<div style="font-size:13px;color:#92400E;line-height:1.45;">A reward drop is active for ' + res.label + '. New members can enter 5 hours after the scheduled time ends.</div>' +
+              '<div style="background:#fff;border:1px solid #FCD34D;border-radius:12px;padding:8px 14px;font-size:15px;font-weight:900;color:#B45309;font-variant-numeric:tabular-nums;">Reopens in ' + formatRewardCountdown(sched.entryLockUntilMs - nowMs) + '</div>' +
+            '</div>';
+        } else if (sched) {
+          var metaLine = [sched.dateText, sched.dayName, sched.timeText].filter(Boolean).join(" • ");
+          html +=
+            '<div class="reward-schedule-card' + (rewardLive ? ' live' : '') + '">' +
+              '<div style="font-size:16px;font-weight:900;color:' + (rewardLive ? '#065F46' : 'var(--text)') + ';">' +
+                (rewardLive ? '🎁 Reward Drop is LIVE!' : '⏱ Upcoming Reward Drop') +
+              '</div>' +
+              '<div class="reward-countdown-box">' +
+                '<div style="font-size:12px;font-weight:800;color:var(--muted);">' + escapeText(metaLine) + '</div>' +
+                '<div class="reward-countdown-clock" style="color:' + (rewardLive ? '#059669' : 'var(--primary)') + ';">' +
+                  (rewardLive ? '00:00:00' : formatRewardCountdown(sched.targetTimeMs - nowMs)) +
+                '</div>' +
+                '<div style="font-size:11.5px;color:var(--muted);">' + (rewardLive ? 'Countdown completed' : 'Time remaining') + '</div>' +
+              '</div>';
+          if (sched.englishNote) {
+            html +=
+              '<div class="reward-note-box">' +
+                '<div style="font-size:11px;font-weight:900;color:var(--primary);margin-bottom:3px;">English Notice</div>' +
+                '<div style="font-size:14px;line-height:1.45;white-space:pre-wrap;">' + escapeText(sched.englishNote) + '</div>' +
+              '</div>';
+          }
+          if (sched.banglaNote) {
+            html +=
+              '<div class="reward-note-box">' +
+                '<div style="font-size:11px;font-weight:900;color:var(--primary);margin-bottom:3px;">বাংলা নোটিশ</div>' +
+                '<div style="font-size:14px;line-height:1.45;white-space:pre-wrap;">' + escapeText(sched.banglaNote) + '</div>' +
+              '</div>';
+          }
+          // STRICT HIDING: Never render, copy, or link reward before targetTimeMs.
+          // Also NEVER show part numbers, bucket indices, or indicate any split.
+          var personalRewardVal = "";
+          if (rewardLive) {
+            personalRewardVal = fetchMyGroupRewardIfNeeded(res.code, function () {
+              if (rewardModalOpen) renderRewardClaimModalBody();
+            }) || sched.rewardLinkOrCode || "";
+          }
+          if (rewardLive && personalRewardVal) {
+            var isLink = isSafeHttpUrl(personalRewardVal);
+            html +=
+              '<div class="reward-unlocked-box">' +
+                '<div style="font-size:12.5px;font-weight:900;color:#065F46;">' + (isLink ? 'Reward Link Unlocked' : 'Reward Code Unlocked') + '</div>' +
+                '<div class="reward-unlocked-value">' + escapeText(personalRewardVal) + '</div>' +
+                '<div class="reward-action-row">' +
+                  '<button type="button" class="reward-action-btn" id="reward-copy-btn">Copy</button>' +
+                  (isLink ? '<a class="reward-action-btn outline" style="display:flex;align-items:center;justify-content:center;text-decoration:none;" href="' + escapeText(personalRewardVal) + '" target="_blank" rel="noopener noreferrer">Open Link</a>' : '') +
+                '</div>' +
+              '</div>';
+          } else if (!rewardLive) {
+            html +=
+              '<div class="reward-note-box" style="display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;">' +
+                '<span aria-hidden="true">🔒</span>' +
+                '<span>Reward link / code is strictly hidden until the countdown reaches 00:00:00.</span>' +
+              '</div>';
+          }
+          html += '</div>';
+        } else {
+          html +=
+            '<div class="reward-info-card">' +
+              '<div style="color:var(--muted);font-size:18px;line-height:1;" aria-hidden="true">⏱</div>' +
+              '<div style="font-size:13px;color:var(--muted);">No reward drop is currently scheduled for ' + res.label + '.</div>' +
+            '</div>';
+        }
+
+        html +=
+          '<div class="reward-info-card">' +
+            '<div style="color:var(--primary);font-size:20px;line-height:1;" aria-hidden="true">🛡</div>' +
+            '<div>' +
+              '<div style="font-size:14px;font-weight:800;">Private • Your Assigned Group Only</div>' +
+              '<div style="font-size:12.5px;color:var(--muted);margin-top:3px;">You can only view and access ' + res.label + '. All other groups are hidden and strictly locked.</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="reward-info-card">' +
+            '<div style="color:var(--muted);font-size:20px;line-height:1;" aria-hidden="true">⊘</div>' +
+            '<div>' +
+              '<div style="font-size:14px;font-weight:800;">Read-Only • No Messaging or Chat</div>' +
+              '<div style="font-size:12.5px;color:var(--muted);margin-top:3px;">Messaging, comments, and member conversations are completely disabled inside Reward Claim groups.</div>' +
+            '</div>' +
+          '</div>';
+
+        content.innerHTML = html;
+        var copyBtn = document.getElementById("reward-copy-btn");
+        if (copyBtn && rewardLive && personalRewardVal) {
+          copyBtn.onclick = function () {
+            copyText(personalRewardVal);
+            copyBtn.textContent = "Copied!";
+            setTimeout(function () { if (copyBtn) copyBtn.textContent = "Copy"; }, 1800);
+          };
+        }
+      }
+      function openRewardClaimModal() {
+        var res = resolveRewardGroup(getCurrentFollowerCount());
+        if (!res.unlocked) {
+          showToast("Reach 1,000 followers to unlock Reward Claim.");
+          return;
+        }
+        rewardModalOpen = true;
+        ensureRewardTickTimer();
+        renderRewardClaimModalBody();
+        document.getElementById("reward-claim-modal").classList.remove("hidden");
+        document.body.style.overflow = "hidden";
+      }
+      function closeRewardClaimModal() {
+        rewardModalOpen = false;
+        var modal = document.getElementById("reward-claim-modal");
+        if (modal) modal.classList.add("hidden");
+        document.body.style.overflow = "";
+      }
+      var rwCardBtn = document.getElementById("settings-reward-claim-card");
+      if (rwCardBtn) rwCardBtn.onclick = openRewardClaimModal;
+      var rwProfileBtn = document.getElementById("profile-reward-countdown");
+      if (rwProfileBtn) rwProfileBtn.onclick = openRewardClaimModal;
+      var rwBackBtn = document.getElementById("reward-modal-back-btn");
+      if (rwBackBtn) rwBackBtn.onclick = closeRewardClaimModal;
 
       function syncLangChips() {
         document.querySelectorAll("#lang-strip .lang-chip").forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-lang") === state.lang); });
@@ -2997,7 +4522,7 @@
 
       function manualRefresh() {
         document.getElementById("refresh-bar").classList.remove("hidden");
-        syncAdminAndFirebase().then(function () {
+        syncAdminAndFirebase({ forcePosts: true }).then(function () {
           document.getElementById("refresh-bar").classList.add("hidden");
           showToast(state.adminConnected ? "Synced with Admin Panel & servers" : "Refreshed");
         });
@@ -3047,63 +4572,18 @@
         updateSettingsUI();
       };
       document.getElementById("settings-lang-select").onchange = function (ev) { state.lang = ev.target.value; persistLocal(); syncLangChips(); renderHomeFeed(); };
-      document.getElementById("settings-copy-channel").onclick = function () { copyText(document.getElementById("settings-channel-url").textContent, "Channel URL copied"); };
-      document.getElementById("settings-reset-btn").onclick = function () { try { localStorage.removeItem(STORE_KEY); } catch (_) {} window.location.reload(); };
-
-      // Meta Verify Save & Delete (User App rules + RTDB sync)
-      document.getElementById("meta-save-btn").onclick = function () {
-        var errBox = document.getElementById("meta-verify-error");
-        errBox.classList.add("hidden");
-        var mc = state.metaTagControl || { monetagBoxEnabled: true, adsterraBoxEnabled: true, dailySaveLimitEnabled: false, dailySaveLimit: 3 };
-        var monetagOn = mc.monetagBoxEnabled !== false;
-        var adsterraOn = mc.adsterraBoxEnabled !== false;
-        if (!monetagOn && !adsterraOn) {
-          errBox.textContent = "Meta tag verification is currently turned off.";
-          errBox.classList.remove("hidden"); return;
-        }
-        var today = todayKey();
-        var used = state.metaSaveQuota.day === today ? state.metaSaveQuota.count : 0;
-        var limit = Math.max(1, Math.min(100, Number(mc.dailySaveLimit) || 3));
-        if (mc.dailySaveLimitEnabled && used >= limit) {
-          errBox.textContent = "Daily save limit reached (" + limit + "/day). Please try again tomorrow.";
-          errBox.classList.remove("hidden"); return;
-        }
-        var mRes = monetagOn ? validateMetaTagClient(document.getElementById("meta-monetag-input").value, "Monetag") : { ok: true, value: state.metaVerify.monetag || "" };
-        var aRes = adsterraOn ? validateMetaTagClient(document.getElementById("meta-adsterra-input").value, "Adsterra") : { ok: true, value: state.metaVerify.adsterra || "" };
-        if (!mRes.ok || !aRes.ok) {
-          errBox.textContent = !mRes.ok ? mRes.error : aRes.error;
-          errBox.classList.remove("hidden"); return;
-        }
-        state.metaVerify = { monetag: mRes.value, adsterra: aRes.value };
-        state.metaSaveQuota = { day: today, count: used + 1 };
-        persistLocal();
-        // Inject active user meta tags on the current page immediately
-        if (window.__CLIPNEST_INJECT_META_LIST__) window.__CLIPNEST_INJECT_META_LIST__([mRes.value, aRes.value].filter(Boolean), "user");
-        // Sync to shared Firebase RTDB public_profiles/{username}
-        var uname = (state.profile.username || "").toLowerCase();
-        if (/^[a-z0-9_]{3,30}$/.test(uname)) {
-          fetch(cfg.rtdbBase + "/clipnest/public_profiles/" + encodeURIComponent(uname) + ".json", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: uname, displayName: state.profile.name, bio: state.profile.bio, monetag_meta: mRes.value, adsterra_meta: aRes.value, updatedAt: Date.now() })
-          }).catch(function () {});
-        }
-        updateSettingsUI();
-        showToast("Meta Verify saved!");
-      };
-      document.getElementById("meta-delete-btn").onclick = function () {
-        state.metaVerify = { monetag: "", adsterra: "" };
-        persistLocal();
-        var uname = (state.profile.username || "").toLowerCase();
-        if (/^[a-z0-9_]{3,30}$/.test(uname)) {
-          fetch(cfg.rtdbBase + "/clipnest/public_profiles/" + encodeURIComponent(uname) + ".json", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ monetag_meta: "", adsterra_meta: "", updatedAt: Date.now() })
-          }).catch(function () {});
-        }
-        updateSettingsUI();
-        showToast("Meta tags deleted");
+      var clearCacheBtn = document.getElementById("settings-clear-cache-btn");
+      if (clearCacheBtn) {
+        clearCacheBtn.onclick = function () {
+          clearPostsCache();
+          updateSettingsUI();
+          showToast("Cache cleared — refreshing live feed…");
+          manualRefresh();
+        };
+      }
+      document.getElementById("settings-reset-btn").onclick = function () {
+        try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(POSTS_CACHE_KEY); } catch (_) {}
+        window.location.reload();
       };
 
       // Watch & Seamless Shared Mini-player controls
@@ -3185,19 +4665,271 @@
         });
       }
 
+      var WEB_APP_CHECK_SITE_KEY = (function () {
+        if (typeof window.CLIPNEST_APPCHECK_SITE_KEY === "string" && window.CLIPNEST_APPCHECK_SITE_KEY.trim()) {
+          return window.CLIPNEST_APPCHECK_SITE_KEY.trim();
+        }
+        var meta = document.querySelector('meta[name="clipnest-appcheck-site-key"]');
+        return (meta && meta.getAttribute("content") || "").trim();
+      })();
+      var webAppCheckInstance = null;
+      var webAppCheckInitialized = false;
+      var WEB_AUTH_SEC_KEY = "clipnest_web_auth_security_v1";
+      var WEB_LOGIN_COOLDOWN_MS = 10000;
+      var WEB_HOURLY_WINDOW_MS = 3600000;
+      var WEB_MAX_LOGINS_PER_HOUR = 5;
+      var WEB_DUP_DEVICE_MSG = "This device is already linked to another ClipNest account. Multiple accounts on one device are not allowed.";
+
+      function readWebAuthSec() {
+        try {
+          var raw = localStorage.getItem(WEB_AUTH_SEC_KEY);
+          return raw ? (JSON.parse(raw) || {}) : {};
+        } catch (_) { return {}; }
+      }
+      function writeWebAuthSec(obj) {
+        try { localStorage.setItem(WEB_AUTH_SEC_KEY, JSON.stringify(obj || {})); } catch (_) {}
+      }
+      function checkWebLoginAllowed() {
+        var sec = readWebAuthSec();
+        var now = Date.now();
+        if (sec.lockoutUntil && now < sec.lockoutUntil) {
+          var rem = Math.max(1, Math.ceil((sec.lockoutUntil - now) / 1000));
+          return { ok: false, message: "Too many login attempts. Please wait " + rem + "s before trying again." };
+        }
+        if (sec.lastAttemptAt && (now - sec.lastAttemptAt) < WEB_LOGIN_COOLDOWN_MS) {
+          var remCd = Math.max(1, Math.ceil((WEB_LOGIN_COOLDOWN_MS - (now - sec.lastAttemptAt)) / 1000));
+          return { ok: false, message: "Please wait " + remCd + "s before signing in again." };
+        }
+        var winStart = Number(sec.hourlyWindowStart) || 0;
+        var count = (winStart === 0 || now - winStart >= WEB_HOURLY_WINDOW_MS) ? 0 : (Number(sec.hourlyCount) || 0);
+        if (count >= WEB_MAX_LOGINS_PER_HOUR) {
+          var mins = Math.max(1, Math.ceil((WEB_HOURLY_WINDOW_MS - (now - winStart)) / 60000));
+          return { ok: false, message: "Hourly login limit reached. Please try again in " + mins + "m." };
+        }
+        return { ok: true };
+      }
+      function recordWebLoginAttempt() {
+        var sec = readWebAuthSec();
+        sec.lastAttemptAt = Date.now();
+        writeWebAuthSec(sec);
+      }
+      function recordWebLoginFailure() {
+        var sec = readWebAuthSec();
+        var failed = (Number(sec.failedAttempts) || 0) + 1;
+        sec.failedAttempts = failed;
+        var lockMs = failed >= 7 ? 600000 : (failed >= 5 ? 120000 : (failed >= 3 ? 30000 : 0));
+        if (lockMs > 0) sec.lockoutUntil = Date.now() + lockMs;
+        writeWebAuthSec(sec);
+      }
+      function recordWebLoginSuccess(uid) {
+        var sec = readWebAuthSec();
+        var now = Date.now();
+        var winStart = Number(sec.hourlyWindowStart) || 0;
+        var isNew = winStart === 0 || (now - winStart) >= WEB_HOURLY_WINDOW_MS;
+        sec.failedAttempts = 0;
+        sec.lockoutUntil = 0;
+        sec.hourlyWindowStart = isNew ? now : winStart;
+        sec.hourlyCount = isNew ? 1 : ((Number(sec.hourlyCount) || 0) + 1);
+        if (!sec.boundUid && uid) sec.boundUid = String(uid);
+        writeWebAuthSec(sec);
+      }
+      function getWebDeviceHash() {
+        var sec = readWebAuthSec();
+        if (sec.deviceHash && /^[a-f0-9]{32}$/.test(sec.deviceHash)) {
+          return Promise.resolve(sec.deviceHash);
+        }
+        var raw = [
+          navigator.userAgent || "",
+          navigator.platform || "",
+          (window.screen ? (screen.width + "x" + screen.height + "x" + (screen.colorDepth || 0)) : ""),
+          Intl.DateTimeFormat ? (Intl.DateTimeFormat().resolvedOptions().timeZone || "") : "",
+          "clipnest_web_device_lock_v1"
+        ].join("|");
+        var finalize = function (hex) {
+          var h = String(hex || "").toLowerCase().replace(/[^a-f0-9]/g, "").slice(0, 32);
+          while (h.length < 32) h += "0";
+          var cur = readWebAuthSec();
+          cur.deviceHash = h;
+          writeWebAuthSec(cur);
+          return h;
+        };
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+          return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)).then(function (buf) {
+            var bytes = new Uint8Array(buf);
+            var out = "";
+            for (var i = 0; i < bytes.length; i++) {
+              var s = bytes[i].toString(16);
+              out += (s.length < 2 ? "0" : "") + s;
+            }
+            return finalize(out);
+          }).catch(function () {
+            var f = 2166136261, f2 = 2246822507;
+            for (var j = 0; j < raw.length; j++) {
+              f = Math.imul(f ^ raw.charCodeAt(j), 16777619) >>> 0;
+              f2 = Math.imul(f2 ^ raw.charCodeAt(j), 3266489909) >>> 0;
+            }
+            return finalize(f.toString(16) + f2.toString(16) + Date.now().toString(16));
+          });
+        }
+        var h1 = 2166136261, h2 = 2246822507;
+        for (var k = 0; k < raw.length; k++) {
+          h1 = Math.imul(h1 ^ raw.charCodeAt(k), 16777619) >>> 0;
+          h2 = Math.imul(h2 ^ raw.charCodeAt(k), 3266489909) >>> 0;
+        }
+        return Promise.resolve(finalize(h1.toString(16) + h2.toString(16) + "clipnest00000000"));
+      }
+      function initWebAppCheck() {
+        if (webAppCheckInitialized) return;
+        webAppCheckInitialized = true;
+        if (!WEB_APP_CHECK_SITE_KEY) return;
+        if (!window.firebase || typeof window.firebase.appCheck !== "function") return;
+        try {
+          webAppCheckInstance = window.firebase.appCheck();
+          if (window.firebase.appCheck.ReCaptchaEnterpriseProvider) {
+            webAppCheckInstance.activate(
+              new window.firebase.appCheck.ReCaptchaEnterpriseProvider(WEB_APP_CHECK_SITE_KEY),
+              true
+            );
+          } else {
+            webAppCheckInstance.activate(WEB_APP_CHECK_SITE_KEY, true);
+          }
+        } catch (err) {
+          console.warn("App Check init skipped:", err && err.message ? err.message : err);
+        }
+      }
+      function getWebAppCheckToken() {
+        if (!webAppCheckInstance || typeof webAppCheckInstance.getToken !== "function") {
+          return Promise.resolve("");
+        }
+        return webAppCheckInstance.getToken(false).then(function (res) {
+          return (res && res.token) ? res.token : "";
+        }).catch(function () { return ""; });
+      }
+      function getRecaptchaEnterpriseLoginToken() {
+        if (!WEB_APP_CHECK_SITE_KEY) return Promise.resolve("");
+        if (!window.grecaptcha || !window.grecaptcha.enterprise || typeof window.grecaptcha.enterprise.ready !== "function") {
+          return Promise.resolve("");
+        }
+        return new Promise(function (resolve) {
+          var settled = false;
+          var timer = setTimeout(function () {
+            if (!settled) { settled = true; resolve(""); }
+          }, 3500);
+          try {
+            window.grecaptcha.enterprise.ready(function () {
+              Promise.resolve(
+                window.grecaptcha.enterprise.execute(WEB_APP_CHECK_SITE_KEY, { action: "LOGIN" })
+              ).then(function (token) {
+                if (!settled) {
+                  settled = true;
+                  clearTimeout(timer);
+                  resolve(token ? String(token) : "");
+                }
+              }).catch(function () {
+                if (!settled) { settled = true; clearTimeout(timer); resolve(""); }
+              });
+            });
+          } catch (_) {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(""); }
+          }
+        });
+      }
+      function verifyOrBindWebDeviceAccount(info, idToken) {
+        var uid = String((info && info.uid) || "").trim();
+        var email = String((info && info.email) || "").trim().toLowerCase();
+        var isAdmin = email === ADMIN_EMAIL && Boolean(info && info.emailVerified);
+        if (!uid) return Promise.resolve({ allowed: true });
+        var sec = readWebAuthSec();
+        if (!isAdmin && sec.boundUid && sec.boundUid !== uid) {
+          return Promise.resolve({ allowed: false, message: WEB_DUP_DEVICE_MSG });
+        }
+        if (!idToken) {
+          if (!sec.boundUid) {
+            sec.boundUid = uid;
+            writeWebAuthSec(sec);
+          }
+          return Promise.resolve({ allowed: true });
+        }
+        return Promise.all([getWebDeviceHash(), getWebAppCheckToken()]).then(function (pair) {
+          var deviceHash = pair[0];
+          var appCheckToken = pair[1];
+          var docUrl = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(FIRESTORE_PROJECT) +
+            "/databases/" + encodeURIComponent(FIRESTORE_DB) +
+            "/documents/device_locks/" + encodeURIComponent(deviceHash);
+          var headers = { "Authorization": "Bearer " + idToken };
+          if (appCheckToken) headers["X-Firebase-AppCheck"] = appCheckToken;
+          return fetch(docUrl, { method: "GET", headers: headers, cache: "no-store" }).then(function (r) {
+            if (r.ok) {
+              return r.json().then(function (doc) {
+                var ownerId = (doc && doc.fields && doc.fields.ownerId && doc.fields.ownerId.stringValue) || "";
+                if (!ownerId || ownerId === uid) {
+                  var c = readWebAuthSec();
+                  c.boundUid = uid;
+                  writeWebAuthSec(c);
+                  return { allowed: true };
+                }
+                if (isAdmin) return { allowed: true };
+                var c2 = readWebAuthSec();
+                c2.boundUid = ownerId;
+                writeWebAuthSec(c2);
+                return { allowed: false, message: WEB_DUP_DEVICE_MSG };
+              });
+            }
+            if (r.status === 404) {
+              var isoNow = new Date(Date.now() - 1000).toISOString();
+              var createHeaders = Object.assign({ "Content-Type": "application/json" }, headers);
+              var body = JSON.stringify({
+                fields: {
+                  deviceHash: { stringValue: deviceHash },
+                  ownerId: { stringValue: uid },
+                  createdAt: { timestampValue: isoNow },
+                  updatedAt: { timestampValue: isoNow }
+                }
+              });
+              return fetch(docUrl, { method: "PATCH", headers: createHeaders, body: body }).then(function (cr) {
+                if (cr.ok) {
+                  var c3 = readWebAuthSec();
+                  c3.boundUid = uid;
+                  writeWebAuthSec(c3);
+                  return { allowed: true };
+                }
+                if (isAdmin) return { allowed: true };
+                return { allowed: false, message: WEB_DUP_DEVICE_MSG };
+              }).catch(function () {
+                return { allowed: (sec.boundUid === uid || isAdmin || !sec.boundUid) };
+              });
+            }
+            return { allowed: (sec.boundUid === uid || isAdmin) };
+          });
+        }).catch(function () {
+          return { allowed: (sec.boundUid === uid || isAdmin) };
+        });
+      }
+
       function ensureFirebaseAuth() {
         if (firebaseAuthInstance) return Promise.resolve(firebaseAuthInstance);
-        var waitReady = (window.firebase && typeof window.firebase.auth === "function")
-          ? Promise.resolve()
-          : loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js")
-              .then(function () { return loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"); });
-        return waitReady.then(function () {
+        var loadSdk = function () {
+          var appReady = (window.firebase && typeof window.firebase.initializeApp === "function")
+            ? Promise.resolve()
+            : loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js");
+          return appReady.then(function () {
+            var authReady = (window.firebase && typeof window.firebase.auth === "function")
+              ? Promise.resolve()
+              : loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js");
+            var appCheckReady = (WEB_APP_CHECK_SITE_KEY && !(window.firebase && typeof window.firebase.appCheck === "function"))
+              ? loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check-compat.js").catch(function () {})
+              : Promise.resolve();
+            return Promise.all([authReady, appCheckReady]);
+          });
+        };
+        return loadSdk().then(function () {
           if (!window.firebase || typeof window.firebase.auth !== "function") {
             throw new Error("AUTH_SDK_UNAVAILABLE");
           }
           if (!window.firebase.apps || !window.firebase.apps.length) {
             window.firebase.initializeApp(FIREBASE_AUTH_CONFIG);
           }
+          initWebAppCheck();
           firebaseAuthInstance = window.firebase.auth();
           return firebaseAuthInstance;
         });
@@ -3284,17 +5016,42 @@
 
       function handleGoogleCredentialToken(idToken) {
         if (!idToken) return;
+        var guardCheck = checkWebLoginAllowed();
+        if (!guardCheck.ok) {
+          authError.textContent = guardCheck.message;
+          authError.classList.remove("hidden");
+          return;
+        }
+        recordWebLoginAttempt();
         authError.classList.add("hidden");
         if (authGoogleBtn) authGoogleBtn.disabled = true;
         if (authGoogleLabel) authGoogleLabel.textContent = "Signing in…";
-        ensureFirebaseAuth().then(function (auth) {
+        Promise.all([
+          ensureFirebaseAuth(),
+          getRecaptchaEnterpriseLoginToken()
+        ]).then(function (pair) {
+          var auth = pair[0];
           var credential = window.firebase.auth.GoogleAuthProvider.credential(idToken);
-          return auth.signInWithCredential(credential);
-        }).then(function (result) {
-          if (result && result.user) {
-            applyAuthenticatedUser(result.user, "google");
-          }
+          return auth.signInWithCredential(credential).then(function (result) {
+            return { auth: auth, user: result && result.user };
+          });
+        }).then(function (ctx) {
+          if (!ctx.user) return;
+          return ctx.user.getIdToken().catch(function () { return ""; }).then(function (fbIdToken) {
+            return verifyOrBindWebDeviceAccount(ctx.user, fbIdToken).then(function (verdict) {
+              if (!verdict.allowed) {
+                recordWebLoginFailure();
+                ctx.auth.signOut().catch(function () {});
+                authError.textContent = verdict.message || WEB_DUP_DEVICE_MSG;
+                authError.classList.remove("hidden");
+                return;
+              }
+              recordWebLoginSuccess(ctx.user.uid);
+              applyAuthenticatedUser(ctx.user, "google");
+            });
+          });
         }).catch(function (err) {
+          recordWebLoginFailure();
           var code = (err && (err.code || err.message)) || "";
           authError.textContent = formatAuthError(code);
           authError.classList.remove("hidden");
@@ -3382,9 +5139,20 @@
             authError.classList.remove("hidden");
             return;
           }
+          var guardCheck = checkWebLoginAllowed();
+          if (!guardCheck.ok) {
+            authError.textContent = guardCheck.message;
+            authError.classList.remove("hidden");
+            return;
+          }
+          recordWebLoginAttempt();
           authGoogleBtn.disabled = true;
           if (authGoogleLabel) authGoogleLabel.textContent = "Opening Google Sign-In…";
-          ensureFirebaseAuth().then(function (auth) {
+          Promise.all([
+            ensureFirebaseAuth(),
+            getRecaptchaEnterpriseLoginToken()
+          ]).then(function (pair) {
+            var auth = pair[0];
             var provider = new window.firebase.auth.GoogleAuthProvider();
             provider.setCustomParameters({ prompt: "select_account" });
             return auth.signInWithPopup(provider).catch(function (err) {
@@ -3394,13 +5162,29 @@
                 return auth.signInWithRedirect(provider).then(function () { return null; });
               }
               throw err;
+            }).then(function (result) {
+              return { auth: auth, user: result && result.user };
             });
-          }).then(function (result) {
-            if (result && result.user) {
-              applyAuthenticatedUser(result.user, "google");
-            }
+          }).then(function (ctx) {
+            if (!ctx || !ctx.user) return;
+            return ctx.user.getIdToken().catch(function () { return ""; }).then(function (fbIdToken) {
+              return verifyOrBindWebDeviceAccount(ctx.user, fbIdToken).then(function (verdict) {
+                if (!verdict.allowed) {
+                  recordWebLoginFailure();
+                  ctx.auth.signOut().catch(function () {});
+                  authError.textContent = verdict.message || WEB_DUP_DEVICE_MSG;
+                  authError.classList.remove("hidden");
+                  return;
+                }
+                recordWebLoginSuccess(ctx.user.uid);
+                applyAuthenticatedUser(ctx.user, "google");
+              });
+            });
           }).catch(function (err) {
             var code = (err && (err.code || err.message)) || "";
+            if (code.indexOf("popup-closed-by-user") === -1 && code.indexOf("cancelled-popup-request") === -1) {
+              recordWebLoginFailure();
+            }
             authError.textContent = formatAuthError(code);
             authError.classList.remove("hidden");
           }).finally(function () {
@@ -3414,11 +5198,25 @@
       if (window.location.protocol === "https:" || window.location.protocol === "http:") {
         setTimeout(function () {
           ensureFirebaseAuth().then(function (auth) {
-            return auth.getRedirectResult();
-          }).then(function (result) {
-            if (result && result.user) {
-              applyAuthenticatedUser(result.user, "google");
-            }
+            return auth.getRedirectResult().then(function (result) {
+              return { auth: auth, user: result && result.user };
+            });
+          }).then(function (ctx) {
+            if (!ctx || !ctx.user) return;
+            return ctx.user.getIdToken().catch(function () { return ""; }).then(function (fbIdToken) {
+              return verifyOrBindWebDeviceAccount(ctx.user, fbIdToken).then(function (verdict) {
+                if (!verdict.allowed) {
+                  recordWebLoginFailure();
+                  ctx.auth.signOut().catch(function () {});
+                  authError.textContent = verdict.message || WEB_DUP_DEVICE_MSG;
+                  authError.classList.remove("hidden");
+                  openAuthGate();
+                  return;
+                }
+                recordWebLoginSuccess(ctx.user.uid);
+                applyAuthenticatedUser(ctx.user, "google");
+              });
+            });
           }).catch(function () {});
         }, 300);
       }
@@ -3468,17 +5266,33 @@
           authError.classList.remove("hidden");
           return;
         }
+        var guardCheck = checkWebLoginAllowed();
+        if (!guardCheck.ok) {
+          authError.textContent = guardCheck.message;
+          authError.classList.remove("hidden");
+          return;
+        }
+        recordWebLoginAttempt();
         authSubmitBtn.disabled = true;
         authSubmitBtn.textContent = authMode === "signup" ? "Creating account…" : "Signing in…";
         var endpoint = authMode === "signup" ? "accounts:signUp" : "accounts:signInWithPassword";
-        fetch("https://identitytoolkit.googleapis.com/v1/" + endpoint + "?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+        Promise.all([
+          ensureFirebaseAuth().catch(function () { return null; }).then(function () { return getWebAppCheckToken(); }),
+          getRecaptchaEnterpriseLoginToken()
+        ]).then(function (pair) {
+          var appCheckToken = pair[0];
+          var reqHeaders = { "Content-Type": "application/json" };
+          if (appCheckToken) reqHeaders["X-Firebase-AppCheck"] = appCheckToken;
+          return fetch("https://identitytoolkit.googleapis.com/v1/" + endpoint + "?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY), {
+            method: "POST",
+            headers: reqHeaders,
+            body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+          });
         }).then(function (r) {
           return r.json().then(function (data) { return { ok: r.ok, data: data }; });
         }).then(function (res) {
           if (!res.ok || !res.data || !res.data.email) {
+            recordWebLoginFailure();
             var code = res.data && res.data.error && res.data.error.message;
             authError.textContent = formatAuthError(code);
             authError.classList.remove("hidden");
@@ -3486,18 +5300,27 @@
           }
           var idToken = res.data.idToken || "";
           var finishEmailAuth = function (verified) {
-            applyAuthenticatedUser({
+            var info = {
               uid: res.data.localId || "",
               email: res.data.email,
               emailVerified: Boolean(verified),
               displayName: displayName || res.data.displayName || ""
-            }, "email");
+            };
+            return verifyOrBindWebDeviceAccount(info, idToken).then(function (verdict) {
+              if (!verdict.allowed) {
+                recordWebLoginFailure();
+                authError.textContent = verdict.message || WEB_DUP_DEVICE_MSG;
+                authError.classList.remove("hidden");
+                return;
+              }
+              recordWebLoginSuccess(info.uid);
+              applyAuthenticatedUser(info, "email");
+            });
           };
           if (authMode === "signup" || !idToken) {
-            finishEmailAuth(false);
-            return;
+            return finishEmailAuth(false);
           }
-          fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY), {
+          return fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ idToken: idToken })
@@ -3505,11 +5328,12 @@
             return lr.ok ? lr.json() : null;
           }).then(function (lj) {
             var u = lj && lj.users && lj.users[0];
-            finishEmailAuth(Boolean(u && u.emailVerified));
+            return finishEmailAuth(Boolean(u && u.emailVerified));
           }).catch(function () {
-            finishEmailAuth(false);
+            return finishEmailAuth(false);
           });
         }).catch(function () {
+          recordWebLoginFailure();
           authError.textContent = "Network error. Please try again or continue as Guest.";
           authError.classList.remove("hidden");
         }).finally(function () {

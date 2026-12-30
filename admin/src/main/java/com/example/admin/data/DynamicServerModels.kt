@@ -74,3 +74,19 @@ class DynamicServerLocalCache(@Suppress("UNUSED_PARAMETER") context: Context) {
     _servers.value = list
   }
 }
+
+fun defaultClipnestDynamicServer(label: String = "Server #2 (clipnest-e05a1)"): DynamicServerConfig =
+  DynamicServerConfig(
+    id = "srv_clipnest_e05a1",
+    label = label,
+    enabled = true,
+    apiKey = "AIzaSyDBA5XxkeCMviHJ5anNRudobj0HuoVOY9k",
+    authDomain = "clipnest-e05a1.firebaseapp.com",
+    databaseUrl = "https://clipnest-e05a1-default-rtdb.firebaseio.com",
+    projectId = "clipnest-e05a1",
+    storageBucket = "clipnest-e05a1.firebasestorage.app",
+    messagingSenderId = "32918469180",
+    appId = "1:32918469180:web:9a27df5264b4e298f7e139",
+    measurementId = "G-Q2PTZYKRG4",
+  )
+

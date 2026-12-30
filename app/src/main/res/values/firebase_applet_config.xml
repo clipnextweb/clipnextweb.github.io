@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
     <string name="firestore_database_id" translatable="false">ai-studio-android-clipnest-48f30c84-fa4c-429c-a2b2-7024042054b3</string>
+    <string name="recaptcha_site_key" translatable="false">6Lfk2VIuAAAAANctpSRraxl2eG2GSPDG-P6UmA97</string>
 </resources>

@@ -281,6 +281,16 @@ class ClipNestViewModel(
         initialValue = CoinBoostControlConfig(),
       )
 
+  val rewardSchedules: StateFlow<Map<String, com.example.data.RewardGroupSchedule>> =
+    repository
+      .observeRewardSchedules()
+      .catch { emit(emptyMap()) }
+      .stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = emptyMap(),
+      )
+
   val directLinks: StateFlow<List<DirectLinkAdItem>> =
     repository
       .observeDirectLinks()

@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.Image
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,7 +31,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,6 +57,10 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
+import com.example.data.AuthSecurityGuard
+import com.example.data.DeviceLockResult
+import com.example.data.LoginCheckResult
+import com.example.data.findActivity
 import com.example.ui.theme.ClipNestBackground
 import com.example.ui.theme.ClipNestBadge
 import com.example.ui.theme.ClipNestMuted
@@ -71,6 +77,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -79,18 +86,35 @@ fun attemptAutoSignIn(
   context: Context,
   credentialManager: CredentialManager,
   onAuthSuccess: () -> Unit,
-  onUnauthenticated: () -> Unit,
+  onUnauthenticated: (String?) -> Unit,
   scope: CoroutineScope,
 ) {
-  if (Firebase.auth.currentUser != null) {
-    onAuthSuccess()
+  val securityGuard = AuthSecurityGuard(context)
+  val current = Firebase.auth.currentUser
+  if (current != null) {
+    scope.launch {
+      when (val lockResult = securityGuard.verifyOrBindDeviceAccount(current)) {
+        DeviceLockResult.Allowed -> onAuthSuccess()
+        is DeviceLockResult.Denied -> {
+          signOutUser(credentialManager, scope) {
+            onUnauthenticated(lockResult.userMessage)
+          }
+        }
+      }
+    }
     return
   }
+
+  if (securityGuard.checkLoginAllowed() is LoginCheckResult.Blocked) {
+    onUnauthenticated(null)
+    return
+  }
+
   val clientId =
     try {
       context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
-      onUnauthenticated()
+      onUnauthenticated(null)
       return
     }
   val googleIdOption =
@@ -105,13 +129,30 @@ fun attemptAutoSignIn(
       val cred = credentialManager.getCredential(context, request).credential
       if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
         val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-        Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-        onAuthSuccess()
+        val authResult =
+          Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+        val user = authResult.user
+        if (user == null) {
+          onUnauthenticated(null)
+          return@launch
+        }
+        when (val lockResult = securityGuard.verifyOrBindDeviceAccount(user)) {
+          DeviceLockResult.Allowed -> {
+            securityGuard.recordSignInSuccess(user.uid)
+            onAuthSuccess()
+          }
+          is DeviceLockResult.Denied -> {
+            securityGuard.recordFailedAttempt()
+            signOutUser(credentialManager, scope) {
+              onUnauthenticated(lockResult.userMessage)
+            }
+          }
+        }
       } else {
-        onUnauthenticated()
+        onUnauthenticated(null)
       }
     } catch (_: Exception) {
-      onUnauthenticated()
+      onUnauthenticated(null)
     }
   }
 }
@@ -124,6 +165,15 @@ fun onGoogleSignInClicked(
   scope: CoroutineScope,
   onAuthCancelled: () -> Unit = {},
 ) {
+  val securityGuard = AuthSecurityGuard(context)
+  when (val check = securityGuard.checkLoginAllowed()) {
+    is LoginCheckResult.Blocked -> {
+      onAuthError(check.userMessage)
+      return
+    }
+    LoginCheckResult.Allowed -> Unit
+  }
+
   val clientId =
     try {
       context.getString(R.string.default_web_client_id)
@@ -131,21 +181,50 @@ fun onGoogleSignInClicked(
       onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
       return
     }
+
+  val activity = findActivity(context)
+  if (activity == null) {
+    onAuthError("Unable to launch sign-in from non-activity context.")
+    return
+  }
+
+  securityGuard.recordSignInAttempt()
   val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
   val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
   scope.launch {
     try {
-      val activity = context as? Activity
-      if (activity == null) {
-        onAuthError("Unable to launch sign-in from non-activity context.")
-        return@launch
-      }
       val cred = credentialManager.getCredential(activity, request).credential
       if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
         val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-        Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-        onAuthSuccess()
+        val authResult =
+          Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+        val user = authResult.user
+        if (user == null) {
+          securityGuard.recordFailedAttempt()
+          onAuthError("Sign in failed. Please try again.")
+          return@launch
+        }
+        when (val lockResult = securityGuard.verifyOrBindDeviceAccount(user)) {
+          DeviceLockResult.Allowed -> {
+            securityGuard.recordSignInSuccess(user.uid)
+            onAuthSuccess()
+          }
+          is DeviceLockResult.Denied -> {
+            securityGuard.recordFailedAttempt()
+            withContext(NonCancellable) {
+              try {
+                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+              } catch (e: Exception) {
+                Log.w("Auth", "Failed to clear credential state: ${e.message}")
+              } finally {
+                Firebase.auth.signOut()
+              }
+            }
+            onAuthError(lockResult.userMessage)
+          }
+        }
       } else {
+        securityGuard.recordFailedAttempt()
         onAuthError("Unexpected credential type returned.")
       }
     } catch (e: GetCredentialCancellationException) {
@@ -153,6 +232,7 @@ fun onGoogleSignInClicked(
       onAuthCancelled()
     } catch (e: Exception) {
       Log.e("Auth", "Google Sign-In failed", e)
+      securityGuard.recordFailedAttempt()
       onAuthError(e.localizedMessage ?: "Sign in failed")
     }
   }
@@ -180,13 +260,26 @@ fun signOutUser(
 @Composable
 fun AuthScreen(
   onAuthSuccess: () -> Unit,
+  initialErrorMessage: String? = null,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val credentialManager = remember(context) { CredentialManager.create(context) }
+  val securityGuard = remember(context) { AuthSecurityGuard(context) }
+
   var isLoading by remember { mutableStateOf(false) }
-  var errorMessage by remember { mutableStateOf<String?>(null) }
+  var errorMessage by remember(initialErrorMessage) { mutableStateOf(initialErrorMessage) }
+  var cooldownRemainingSec by remember {
+    mutableLongStateOf(securityGuard.getRemainingCooldownSeconds())
+  }
+
+  LaunchedEffect(cooldownRemainingSec) {
+    if (cooldownRemainingSec > 0L) {
+      delay(1000L)
+      cooldownRemainingSec = securityGuard.getRemainingCooldownSeconds()
+    }
+  }
 
   Box(
     modifier =
@@ -256,15 +349,16 @@ fun AuthScreen(
             subtitle = "Instant notifications for likes, comments, mentions & shares.",
           )
           AuthFeatureRow(
-            icon = Icons.Rounded.Person,
-            title = "Creator Studio Profile",
-            subtitle = "Manage your clips, track views, and customize your bio.",
+            icon = Icons.Rounded.Shield,
+            title = "Protected Single-Device Account",
+            subtitle = "App Check security & one verified account per device.",
           )
         }
       }
 
       Spacer(modifier = Modifier.height(28.dp))
 
+      val isCoolingDown = cooldownRemainingSec > 0L
       Button(
         onClick = {
           errorMessage = null
@@ -274,17 +368,22 @@ fun AuthScreen(
             credentialManager = credentialManager,
             onAuthSuccess = {
               isLoading = false
+              cooldownRemainingSec = securityGuard.getRemainingCooldownSeconds()
               onAuthSuccess()
             },
             onAuthError = { msg ->
               isLoading = false
+              cooldownRemainingSec = securityGuard.getRemainingCooldownSeconds()
               errorMessage = msg
             },
             scope = scope,
-            onAuthCancelled = { isLoading = false },
+            onAuthCancelled = {
+              isLoading = false
+              cooldownRemainingSec = securityGuard.getRemainingCooldownSeconds()
+            },
           )
         },
-        enabled = !isLoading,
+        enabled = !isLoading && !isCoolingDown,
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = ClipNestPrimary),
         modifier = Modifier.fillMaxWidth().height(54.dp).testTag("google_sign_in_button"),
@@ -297,7 +396,12 @@ fun AuthScreen(
           )
         } else {
           Text(
-            text = stringResource(R.string.btn_sign_in_google),
+            text =
+              if (isCoolingDown) {
+                "Wait ${cooldownRemainingSec}s"
+              } else {
+                stringResource(R.string.btn_sign_in_google)
+              },
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
           )

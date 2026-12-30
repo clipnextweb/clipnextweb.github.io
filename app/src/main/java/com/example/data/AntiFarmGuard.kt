@@ -357,6 +357,18 @@ class AntiFarmGuard(context: Context) {
     return digest.joinToString("") { "%02x".format(it) }.take(24)
   }
 
+  /**
+   * UID-independent hardware hash used to bind one physical device to a single ClipNest account.
+   */
+  fun stableDeviceIdHash(): String {
+    val androidId = runCatching {
+      Settings.Secure.getString(appContext.contentResolver, Settings.Secure.ANDROID_ID)
+    }.getOrNull().orEmpty()
+    val raw = "${androidId}|${Build.BRAND}|${Build.MODEL}|${Build.BOARD}|clipnest_device_lock_v1"
+    val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { "%02x".format(it) }.take(32)
+  }
+
   fun checkView(uid: String, postId: String, watchDurationMs: Long): AntiFarmCheckResult =
     policy.checkAndRecordView(uid, postId, watchDurationMs)
 

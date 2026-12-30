@@ -57,6 +57,7 @@ class SharedFirebaseSync(
   private val _promotedVideos = MutableStateFlow(readCachedPromotedVideos())
   private val _metaTagControl = MutableStateFlow(readCachedMetaTagControl())
   private val _coinBoostControl = MutableStateFlow(readCachedCoinBoostControl())
+  private val _rewardSchedules = MutableStateFlow(readCachedRewardSchedules())
   private val _directLinks = MutableStateFlow(readCachedDirectLinks())
   private val _boostedVideos = MutableStateFlow(readCachedBoostedVideos())
   private val _moderationState = MutableStateFlow(readCachedModerationState())
@@ -130,6 +131,11 @@ class SharedFirebaseSync(
   fun observeCoinBoostControlConfig(): Flow<CoinBoostControlConfig> {
     triggerBackgroundRefreshIfExpired()
     return _coinBoostControl.asStateFlow()
+  }
+
+  fun observeRewardSchedules(): Flow<Map<String, RewardGroupSchedule>> {
+    triggerBackgroundRefreshIfExpired()
+    return _rewardSchedules.asStateFlow()
   }
 
   fun observeDirectLinks(): Flow<List<DirectLinkAdItem>> {
@@ -208,6 +214,7 @@ class SharedFirebaseSync(
           fetchAndCachePromotedVideos(db, now)
           fetchAndCacheMetaTagControl(db, now)
           fetchAndCacheCoinBoostControl(db, now)
+          fetchAndCacheRewardSchedules(db, now)
           fetchAndCacheDirectLinks(db, now)
           fetchAndCacheBoostedVideos(db, now)
         }
@@ -362,6 +369,7 @@ class SharedFirebaseSync(
     fetchAndCachePromotedVideos(db, nowMs)
     fetchAndCacheMetaTagControl(db, nowMs)
     fetchAndCacheCoinBoostControl(db, nowMs)
+    fetchAndCacheRewardSchedules(db, nowMs)
     fetchAndCacheDirectLinks(db, nowMs)
     fetchAndCacheBoostedVideos(db, nowMs)
 
@@ -595,6 +603,44 @@ class SharedFirebaseSync(
           ).sanitized()
         }
       saveCachedCoinBoostControl(next, nowMs)
+    }
+  }
+
+  private suspend fun fetchAndCacheRewardSchedules(
+    db: FirebaseDatabase,
+    nowMs: Long,
+  ) {
+    runCatching {
+      val snap = db.getReference(PATH_REWARD_SCHEDULES).get().await()
+      val parsed =
+        if (!snap.exists() || snap.childrenCount == 0L) {
+          emptyMap()
+        } else {
+          buildMap {
+            for (code in RewardGroupSchedule.VALID_CODES) {
+              val child = snap.child(code)
+              if (!child.exists()) continue
+              put(
+                code,
+                RewardGroupSchedule(
+                  groupCode = code,
+                  enabled = child.child("enabled").getValue(Boolean::class.java) ?: false,
+                  dateText = child.child("dateText").getValue(String::class.java).orEmpty(),
+                  dayName = child.child("dayName").getValue(String::class.java).orEmpty(),
+                  timeText = child.child("timeText").getValue(String::class.java).orEmpty(),
+                  targetTimeMs = child.child("targetTimeMs").getValue(Long::class.java) ?: 0L,
+                  savedAtMs = child.child("savedAtMs").getValue(Long::class.java) ?: 0L,
+                  entryLockUntilMs = child.child("entryLockUntilMs").getValue(Long::class.java) ?: 0L,
+                  englishNote = child.child("englishNote").getValue(String::class.java).orEmpty(),
+                  banglaNote = child.child("banglaNote").getValue(String::class.java).orEmpty(),
+                  rewardLinkOrCode = child.child("rewardLinkOrCode").getValue(String::class.java).orEmpty(),
+                  updatedAt = child.child("updatedAt").getValue(Long::class.java) ?: 0L,
+                ).sanitized(),
+              )
+            }
+          }
+        }
+      saveCachedRewardSchedules(parsed, nowMs)
     }
   }
 
@@ -2225,6 +2271,7 @@ class SharedFirebaseSync(
     _promotedVideos.value = emptyList()
     _metaTagControl.value = MetaTagControlConfig()
     _coinBoostControl.value = CoinBoostControlConfig()
+    _rewardSchedules.value = emptyMap()
     _directLinks.value = emptyList()
     _boostedVideos.value = emptyList()
     latestModerationState = AdminModerationState()
@@ -2442,6 +2489,78 @@ class SharedFirebaseSync(
       .putLong(KEY_CACHE_TS, nowMs)
       .apply()
     _coinBoostControl.value = safe
+  }
+
+  private fun readCachedRewardSchedules(): Map<String, RewardGroupSchedule> {
+    val prefs = appContext.getSharedPreferences(REWARD_SCHEDULES_PREFS, Context.MODE_PRIVATE)
+    val raw = prefs.getString(KEY_REWARD_SCHEDULES_JSON, null) ?: return emptyMap()
+    return runCatching {
+      val root = JSONObject(raw)
+      buildMap {
+        for (code in RewardGroupSchedule.VALID_CODES) {
+          val o = root.optJSONObject(code) ?: continue
+          put(
+            code,
+            RewardGroupSchedule(
+              groupCode = code,
+              enabled = o.optBoolean("enabled", false),
+              dateText = o.optString("dateText", ""),
+              dayName = o.optString("dayName", ""),
+              timeText = o.optString("timeText", ""),
+              targetTimeMs = o.optLong("targetTimeMs", 0L),
+              savedAtMs = o.optLong("savedAtMs", 0L),
+              entryLockUntilMs = o.optLong("entryLockUntilMs", 0L),
+              englishNote = o.optString("englishNote", ""),
+              banglaNote = o.optString("banglaNote", ""),
+              rewardLinkOrCode = o.optString("rewardLinkOrCode", ""),
+              updatedAt = o.optLong("updatedAt", 0L),
+            ).sanitized(),
+          )
+        }
+      }
+    }.getOrDefault(emptyMap())
+  }
+
+  private fun saveCachedRewardSchedules(
+    schedules: Map<String, RewardGroupSchedule>,
+    nowMs: Long,
+  ) {
+    val clean =
+      buildMap {
+        schedules.forEach { (key, s) ->
+          val code = key.trim().uppercase(java.util.Locale.US)
+          if (code in RewardGroupSchedule.VALID_CODES) {
+            put(code, s.copy(groupCode = code).sanitized())
+          }
+        }
+      }
+    val root = JSONObject()
+    clean.forEach { (code, s) ->
+      root.put(
+        code,
+        JSONObject().apply {
+          put("groupCode", s.groupCode)
+          put("enabled", s.enabled)
+          put("dateText", s.dateText)
+          put("dayName", s.dayName)
+          put("timeText", s.timeText)
+          put("targetTimeMs", s.targetTimeMs)
+          put("savedAtMs", s.savedAtMs)
+          put("entryLockUntilMs", s.entryLockUntilMs)
+          put("englishNote", s.englishNote)
+          put("banglaNote", s.banglaNote)
+          put("rewardLinkOrCode", s.rewardLinkOrCode)
+          put("updatedAt", s.updatedAt)
+        },
+      )
+    }
+    appContext
+      .getSharedPreferences(REWARD_SCHEDULES_PREFS, Context.MODE_PRIVATE)
+      .edit()
+      .putString(KEY_REWARD_SCHEDULES_JSON, root.toString())
+      .putLong(KEY_CACHE_TS, nowMs)
+      .apply()
+    _rewardSchedules.value = clean
   }
 
   private fun readCachedDirectLinks(): List<DirectLinkAdItem> {
@@ -2882,6 +3001,7 @@ class SharedFirebaseSync(
     const val PATH_VIDEO_PROMOTE = "clipnest/video_promote"
     const val PATH_META_TAG_CONTROL = "clipnest/meta_tag_control"
     const val PATH_COIN_BOOST_CONTROL = "clipnest/coin_boost_control"
+    const val PATH_REWARD_SCHEDULES = "clipnest/reward_schedules"
     const val PATH_DIRECT_LINKS = "clipnest/direct_links"
     const val PATH_BOOSTED_VIDEOS = "clipnest/boosted_videos"
     const val PATH_MODERATION = "clipnest/moderation"
@@ -2926,6 +3046,8 @@ class SharedFirebaseSync(
     const val KEY_CBC_DL_MIN = "cbc_dl_min"
     const val KEY_CBC_MAX_STEPS = "cbc_max_steps"
     const val KEY_CBC_UPDATED = "cbc_updated_at"
+    const val REWARD_SCHEDULES_PREFS = "clipnest_user_reward_schedules"
+    const val KEY_REWARD_SCHEDULES_JSON = "reward_schedules_json"
     const val DIRECT_LINKS_PREFS = "clipnest_user_direct_links"
     const val KEY_DIRECT_LINKS_JSON = "direct_links_json"
     const val BOOSTED_VIDEOS_PREFS = "clipnest_user_boosted_videos"

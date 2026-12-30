@@ -47,6 +47,13 @@ enum class AdSlotPlacement(
     recommendedSize = "Grid Card (3:4)",
     slotCode = "CN-GRID4-1",
   ),
+  WATCH_UP_NEXT(
+    slotId = "watch_up_next_slot",
+    displayName = "Watch Up Next Ad Slot",
+    cadenceLabel = "After 2nd video in Up Next",
+    recommendedSize = "Banner / Card (320×110)",
+    slotCode = "CN-WATCH-UPNEXT",
+  ),
 }
 
 enum class AdminAdType(val label: String) {
@@ -101,6 +108,8 @@ class AdminAdSlotsStore(context: Context) {
   private val videoPromoteCache = VideoPromoteLocalCache(context.applicationContext)
   private val metaTagControlCache = MetaTagControlLocalCache(context.applicationContext)
   private val coinBoostControlCache = CoinBoostControlLocalCache(context.applicationContext)
+  private val rewardSchedulesCache = AdminRewardSchedulesLocalCache(context.applicationContext)
+  private val promoterScheduleCache = AdminPromoterScheduleLocalCache(context.applicationContext)
   private val directLinkCache = DirectLinkLocalCache(context.applicationContext)
   private val metaVerifyRepository =
     AdminMetaVerifyRepository(context.applicationContext, firebaseSync)
@@ -125,6 +134,16 @@ class AdminAdSlotsStore(context: Context) {
   val metaTagControl: StateFlow<MetaTagControlConfig> = metaTagControlCache.config
 
   val coinBoostControl: StateFlow<CoinBoostControlConfig> = coinBoostControlCache.config
+
+  val rewardSchedules: StateFlow<Map<String, RewardGroupSchedule>> = rewardSchedulesCache.schedules
+
+  private val _promoters = MutableStateFlow<List<AdminPromoterEntry>>(emptyList())
+  val promoters: StateFlow<List<AdminPromoterEntry>> = _promoters.asStateFlow()
+
+  val promoterSchedule: StateFlow<AdminPromoterSchedule> = promoterScheduleCache.schedule
+
+  private val _groupActivityUsers = MutableStateFlow<List<AdminGroupActivityUser>>(emptyList())
+  val groupActivityUsers: StateFlow<List<AdminGroupActivityUser>> = _groupActivityUsers.asStateFlow()
 
   val directLinks: StateFlow<List<DirectLinkAdItem>> = directLinkCache.items
 
@@ -188,6 +207,18 @@ class AdminAdSlotsStore(context: Context) {
       },
       onRemoteDirectLinks = { remoteLinks ->
         directLinkCache.saveLocal(remoteLinks)
+      },
+      onRemoteRewardSchedules = { remoteSchedules ->
+        rewardSchedulesCache.replaceAll(remoteSchedules)
+      },
+      onRemotePromoters = { remotePromoters ->
+        _promoters.value = remotePromoters
+      },
+      onRemotePromoterSchedule = { remotePromoterSchedule ->
+        promoterScheduleCache.save(remotePromoterSchedule)
+      },
+      onRemoteGroupActivity = { remoteUsers ->
+        _groupActivityUsers.value = remoteUsers
       },
     )
     refreshReportedVideos()
@@ -335,6 +366,50 @@ class AdminAdSlotsStore(context: Context) {
     val sanitized = config.copy(updatedAt = System.currentTimeMillis()).sanitized()
     coinBoostControlCache.saveLocal(sanitized)
     firebaseSync.pushCoinBoostControl(sanitized, onSyncResult)
+  }
+
+  fun saveRewardSchedule(
+    schedule: RewardGroupSchedule,
+    onSyncResult: (Result<Unit>) -> Unit = {},
+  ) {
+    val now = System.currentTimeMillis()
+    val sanitized =
+      schedule
+        .copy(
+          savedAtMs = now,
+          entryLockUntilMs = RewardScheduleTimeUtils.computeEntryLockUntilMs(schedule.targetTimeMs),
+          updatedAt = now,
+        )
+        .sanitized()
+    rewardSchedulesCache.saveSingle(sanitized)
+    val groupUsers =
+      _groupActivityUsers.value
+        .filter { it.groupCode.equals(sanitized.groupCode, ignoreCase = true) }
+        .sortedWith(compareByDescending<AdminGroupActivityUser> { it.activityScore }.thenByDescending { it.updatedAtMs })
+    firebaseSync.pushRewardSchedule(sanitized, groupUsers, onSyncResult)
+  }
+
+  fun clearRewardSchedule(
+    groupCode: String,
+    onSyncResult: (Result<Unit>) -> Unit = {},
+  ) {
+    rewardSchedulesCache.removeSingle(groupCode)
+    firebaseSync.clearRewardSchedule(groupCode, onSyncResult)
+  }
+
+  fun savePromoterSchedule(
+    schedule: AdminPromoterSchedule,
+    onSyncResult: (Result<Unit>) -> Unit = {},
+  ) {
+    val now = System.currentTimeMillis()
+    val sanitized = schedule.copy(savedAtMs = now, updatedAt = now).sanitized()
+    promoterScheduleCache.save(sanitized)
+    firebaseSync.pushPromoterSchedule(sanitized, _promoters.value, onSyncResult)
+  }
+
+  fun clearPromoterSchedule(onSyncResult: (Result<Unit>) -> Unit = {}) {
+    promoterScheduleCache.clear()
+    firebaseSync.clearPromoterSchedule(onSyncResult)
   }
 
   fun saveDirectLinks(

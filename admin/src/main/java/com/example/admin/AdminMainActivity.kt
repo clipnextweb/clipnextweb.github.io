@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -129,6 +130,10 @@ class AdminMainActivity : ComponentActivity() {
       val promotedVideos by store.promotedVideos.collectAsStateWithLifecycle()
       val metaTagControl by store.metaTagControl.collectAsStateWithLifecycle()
       val coinBoostControl by store.coinBoostControl.collectAsStateWithLifecycle()
+      val rewardSchedules by store.rewardSchedules.collectAsStateWithLifecycle()
+      val promoters by store.promoters.collectAsStateWithLifecycle()
+      val promoterSchedule by store.promoterSchedule.collectAsStateWithLifecycle()
+      val groupActivityUsers by store.groupActivityUsers.collectAsStateWithLifecycle()
       val directLinks by store.directLinks.collectAsStateWithLifecycle()
       val reportedVideos by store.reportedVideos.collectAsStateWithLifecycle()
       val moderationState by store.moderationState.collectAsStateWithLifecycle()
@@ -183,6 +188,10 @@ class AdminMainActivity : ComponentActivity() {
           promotedVideos = promotedVideos,
           metaTagControl = metaTagControl,
           coinBoostControl = coinBoostControl,
+          rewardSchedules = rewardSchedules,
+          promoters = promoters,
+          promoterSchedule = promoterSchedule,
+          groupActivityUsers = groupActivityUsers,
           directLinks = directLinks,
           reportedVideos = reportedVideos,
           moderationState = moderationState,
@@ -206,6 +215,10 @@ class AdminMainActivity : ComponentActivity() {
           onSavePromotedVideos = { items, onResult -> store.savePromotedVideos(items, onResult) },
           onSaveMetaTagControl = { cfg, onResult -> store.saveMetaTagControl(cfg, onResult) },
           onSaveCoinBoostControl = { cfg, onResult -> store.saveCoinBoostControl(cfg, onResult) },
+          onSaveRewardSchedule = { schedule, onResult -> store.saveRewardSchedule(schedule, onResult) },
+          onClearRewardSchedule = { code, onResult -> store.clearRewardSchedule(code, onResult) },
+          onSavePromoterSchedule = { schedule, onResult -> store.savePromoterSchedule(schedule, onResult) },
+          onClearPromoterSchedule = { onResult -> store.clearPromoterSchedule(onResult) },
           onSaveDirectLinks = { items, onResult -> store.saveDirectLinks(items, onResult) },
           onRefreshReports = store::refreshReportedVideos,
           onApplyModeration = { target, onResult -> store.applyModerationAction(target, onResult) },
@@ -230,6 +243,10 @@ private fun AdminDashboardScreen(
   promotedVideos: List<PromotedVideoItem>,
   metaTagControl: MetaTagControlConfig,
   coinBoostControl: CoinBoostControlConfig,
+  rewardSchedules: Map<String, com.example.admin.data.RewardGroupSchedule>,
+  promoters: List<com.example.admin.data.AdminPromoterEntry>,
+  promoterSchedule: com.example.admin.data.AdminPromoterSchedule,
+  groupActivityUsers: List<com.example.admin.data.AdminGroupActivityUser>,
   directLinks: List<DirectLinkAdItem>,
   reportedVideos: List<AdminReportedVideoItem>,
   moderationState: AdminModerationActionState,
@@ -253,6 +270,10 @@ private fun AdminDashboardScreen(
   onSavePromotedVideos: (List<PromotedVideoItem>, (Result<Unit>) -> Unit) -> Unit,
   onSaveMetaTagControl: (MetaTagControlConfig, (Result<Unit>) -> Unit) -> Unit,
   onSaveCoinBoostControl: (CoinBoostControlConfig, (Result<Unit>) -> Unit) -> Unit,
+  onSaveRewardSchedule: (com.example.admin.data.RewardGroupSchedule, (Result<Unit>) -> Unit) -> Unit,
+  onClearRewardSchedule: (String, (Result<Unit>) -> Unit) -> Unit,
+  onSavePromoterSchedule: (com.example.admin.data.AdminPromoterSchedule, (Result<Unit>) -> Unit) -> Unit,
+  onClearPromoterSchedule: ((Result<Unit>) -> Unit) -> Unit,
   onSaveDirectLinks: (List<DirectLinkAdItem>, (Result<Unit>) -> Unit) -> Unit,
   onRefreshReports: () -> Unit,
   onApplyModeration: (AdminModerationTarget, (Result<String>) -> Unit) -> Unit,
@@ -271,6 +292,9 @@ private fun AdminDashboardScreen(
 
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
+  val lazyListState = rememberLazyListState()
+  var isGroupChatExpanded by remember { mutableStateOf(false) }
+  var selectedRewardTargetTab by remember { mutableStateOf(com.example.admin.ui.RewardTargetTab.A) }
   var expandedSlotId by remember { mutableStateOf<String?>(null) }
   var previewVisibleSlotId by remember { mutableStateOf<String?>(null) }
   val activeCount = slots.count { it.enabled }
@@ -372,6 +396,7 @@ private fun AdminDashboardScreen(
       HorizontalDivider(thickness = 1.dp, color = dividerColor)
 
       LazyColumn(
+        state = lazyListState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.widthIn(max = 680.dp).fillMaxSize().testTag("admin_ad_slot_card_list"),
@@ -856,6 +881,42 @@ private fun AdminDashboardScreen(
             onSaveConfig = onSaveCoinBoostControl,
             onShowMessage = { msg ->
               scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+          )
+        }
+
+        item(key = "admin_group_chat_card_section") {
+          com.example.admin.ui.GroupChatScheduleCard(
+            schedules = rewardSchedules,
+            groupActivityUsers = groupActivityUsers,
+            promoters = promoters,
+            promoterSchedule = promoterSchedule,
+            isDarkMode = isDarkMode,
+            isExpandedOverride = isGroupChatExpanded,
+            onExpandedChange = { isGroupChatExpanded = it },
+            selectedTabOverride = selectedRewardTargetTab,
+            onSelectedTabChange = { selectedRewardTargetTab = it },
+            onSaveSchedule = onSaveRewardSchedule,
+            onClearSchedule = onClearRewardSchedule,
+            onSavePromoterSchedule = onSavePromoterSchedule,
+            onClearPromoterSchedule = onClearPromoterSchedule,
+            onShowMessage = { msg ->
+              scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+          )
+        }
+
+        item(key = "admin_promoter_list_card_section") {
+          com.example.admin.ui.PromoterListCard(
+            promoters = promoters,
+            schedule = promoterSchedule,
+            isDarkMode = isDarkMode,
+            onOpenScheduleTab = {
+              selectedRewardTargetTab = com.example.admin.ui.RewardTargetTab.PROMOTER
+              isGroupChatExpanded = true
+              scope.launch {
+                lazyListState.animateScrollToItem(6 + slots.size)
+              }
             },
           )
         }

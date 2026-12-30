@@ -334,6 +334,84 @@ data class CoinBoostControlConfig(
   }
 }
 
+data class RewardGroupSchedule(
+  val groupCode: String = "",
+  val enabled: Boolean = false,
+  val dateText: String = "",
+  val dayName: String = "",
+  val timeText: String = "",
+  val targetTimeMs: Long = 0L,
+  val savedAtMs: Long = 0L,
+  val entryLockUntilMs: Long = 0L,
+  val englishNote: String = "",
+  val banglaNote: String = "",
+  val rewardLinkOrCode: String = "",
+  val updatedAt: Long = 0L,
+) {
+  fun sanitized(): RewardGroupSchedule {
+    val safeCode = groupCode.trim().uppercase(java.util.Locale.US).takeIf { it in VALID_CODES }.orEmpty()
+    val safeTarget = targetTimeMs.coerceAtLeast(0L)
+    val safeSaved = savedAtMs.coerceAtLeast(0L)
+    val safeLock =
+      if (entryLockUntilMs > 0L) {
+        entryLockUntilMs
+      } else if (safeTarget > 0L) {
+        safeTarget + NEW_USER_LOCK_DURATION_MS
+      } else {
+        0L
+      }
+    return copy(
+      groupCode = safeCode,
+      dateText = dateText.trim().take(20),
+      dayName = dayName.trim().take(24),
+      timeText = timeText.trim().take(16),
+      targetTimeMs = safeTarget,
+      savedAtMs = safeSaved,
+      entryLockUntilMs = safeLock.coerceAtLeast(0L),
+      englishNote = englishNote.trim().take(1000),
+      banglaNote = banglaNote.trim().take(1000),
+      rewardLinkOrCode = rewardLinkOrCode.trim().take(1000),
+      updatedAt = updatedAt.coerceAtLeast(0L),
+    )
+  }
+
+  fun isActive(): Boolean = enabled && groupCode in VALID_CODES && targetTimeMs > 0L
+
+  fun isRewardUnlocked(nowMs: Long): Boolean = isActive() && nowMs >= targetTimeMs
+
+  fun isEntryLockedForUser(joinedAtMs: Long, nowMs: Long): Boolean {
+    if (!isActive()) return false
+    if (nowMs >= entryLockUntilMs) return false
+    // Existing members who joined before or at schedule save time keep access.
+    if (savedAtMs <= 0L) return false
+    return joinedAtMs <= 0L || joinedAtMs > savedAtMs
+  }
+
+  fun isSafeHttpLink(): Boolean {
+    val trimmed = rewardLinkOrCode.trim()
+    return trimmed.startsWith("https://", ignoreCase = true) ||
+      trimmed.startsWith("http://", ignoreCase = true)
+  }
+
+  companion object {
+    const val NEW_USER_LOCK_DURATION_MS: Long = 5L * 60L * 60L * 1000L
+    val VALID_CODES: Set<String> = setOf("A", "B", "C", "D")
+
+    fun formatCountdown(remainingMs: Long): String {
+      val totalSec = (remainingMs.coerceAtLeast(0L)) / 1000L
+      val days = totalSec / 86_400L
+      val hours = (totalSec % 86_400L) / 3_600L
+      val minutes = (totalSec % 3_600L) / 60L
+      val seconds = totalSec % 60L
+      return if (days > 0L) {
+        String.format(java.util.Locale.US, "%dd %02d:%02d:%02d", days, hours, minutes, seconds)
+      } else {
+        String.format(java.util.Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+      }
+    }
+  }
+}
+
 data class DirectLinkAdItem(
   val id: String = "",
   val title: String = "",
@@ -663,6 +741,13 @@ enum class AdSlotPlacement(
     cadenceLabel = "1 of 4 cards in Reels block",
     recommendedSize = "Grid Card (3:4)",
     slotCode = "CN-GRID4-1",
+  ),
+  WATCH_UP_NEXT(
+    slotId = "watch_up_next_slot",
+    displayName = "Watch Up Next Ad Slot",
+    cadenceLabel = "After 2nd video in Up Next",
+    recommendedSize = "Banner / Card (320×110)",
+    slotCode = "CN-WATCH-UPNEXT",
   ),
 }
 

@@ -175,8 +175,50 @@ service cloud.firestore {
              data.likeCount is int && data.likeCount >= 0 &&
              data.commentCount is int && data.commentCount >= 0 &&
              data.shareCount is int && data.shareCount >= 0 &&
+             (!('boostExpiresAtMillis' in data) || (data.boostExpiresAtMillis is int && data.boostExpiresAtMillis >= 0 && data.boostExpiresAtMillis <= request.time.toMillis() + 604800000)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoinWallet(data) {
+      return data.coins is int && data.coins >= 0 && data.coins <= 1000000 &&
+             data.totalEarned is int && data.totalEarned >= 0 &&
+             data.totalSpent is int && data.totalSpent >= 0 &&
+             data.lastEarnedAt is timestamp && data.lastEarnedAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function minCoinEarnCooldownSeconds() {
+      return exists(/databases/$(database)/documents/app_settings/coin_boost_control) &&
+             get(/databases/$(database)/documents/app_settings/coin_boost_control).data.secondsPerCoin is int
+        ? (get(/databases/$(database)/documents/app_settings/coin_boost_control).data.secondsPerCoin >= 15
+            ? get(/databases/$(database)/documents/app_settings/coin_boost_control).data.secondsPerCoin - 5
+            : 10)
+        : 55;
+    }
+
+    function maxDirectLinkFreeBoostMillis() {
+      return exists(/databases/$(database)/documents/app_settings/coin_boost_control) &&
+             get(/databases/$(database)/documents/app_settings/coin_boost_control).data.directLinkBoostMinutes is int
+        ? get(/databases/$(database)/documents/app_settings/coin_boost_control).data.directLinkBoostMinutes * 60000 + 120000
+        : 1920000;
+    }
+
+    function isValidCoinBoostControl(data) {
+      return data.enabled is bool &&
+             data.secondsPerCoin is int && data.secondsPerCoin >= 10 && data.secondsPerCoin <= 600 &&
+             data.coinsPerBoostStep is int && data.coinsPerBoostStep >= 1 && data.coinsPerBoostStep <= 500 &&
+             data.boostMinutesPerStep is int && data.boostMinutesPerStep >= 5 && data.boostMinutesPerStep <= 1440 &&
+             data.directLinkBoostMinutes is int && data.directLinkBoostMinutes >= 5 && data.directLinkBoostMinutes <= 720 &&
+             data.maxBoostStepsPerPost is int && data.maxBoostStepsPerPost >= 1 && data.maxBoostStepsPerPost <= 72 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function walletSpentInBatch() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)/wallet/main) &&
+             existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/wallet/main) &&
+             getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/wallet/main).data.coins <
+               get(/databases/$(database)/documents/users/$(request.auth.uid)/wallet/main).data.coins;
     }
 
     function isValidComment(data, postId) {
@@ -342,6 +384,42 @@ service cloud.firestore {
                          incoming().diff(existing()).affectedKeys().hasOnly(['hasBeenRead']);
         allow delete: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && request.auth.uid == userId;
       }
+
+      match /wallet/{walletId} {
+        allow get: if isSignedIn() && isValidId(userId) && walletId == 'main' &&
+                      (request.auth.uid == userId || isVerifiedAdmin());
+        allow list: if isVerifiedAdmin();
+        allow create: if isSignedIn() && isValidId(userId) && walletId == 'main' &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['coins', 'totalEarned', 'totalSpent', 'lastEarnedAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['coins', 'totalEarned', 'totalSpent', 'lastEarnedAt', 'updatedAt']) &&
+                         isValidCoinWallet(incoming()) &&
+                         incoming().coins == 0 &&
+                         incoming().totalEarned == 0 &&
+                         incoming().totalSpent == 0;
+        allow update: if isSignedIn() && isValidId(userId) && walletId == 'main' &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['coins', 'totalEarned', 'totalSpent', 'lastEarnedAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['coins', 'totalEarned', 'totalSpent', 'lastEarnedAt', 'updatedAt']) &&
+                         isValidCoinWallet(incoming()) &&
+                         (
+                           (
+                             // Earn strictly +1 coin per server-clock cooldown window
+                             incoming().coins == existing().coins + 1 &&
+                             incoming().totalEarned == existing().totalEarned + 1 &&
+                             incoming().totalSpent == existing().totalSpent &&
+                             incoming().lastEarnedAt > existing().lastEarnedAt &&
+                             request.time >= existing().lastEarnedAt + duration.value(minCoinEarnCooldownSeconds(), 's')
+                           ) || (
+                             // Atomic spend for video boost (never increases balance or totalEarned)
+                             incoming().coins < existing().coins &&
+                             incoming().totalEarned == existing().totalEarned &&
+                             incoming().lastEarnedAt == existing().lastEarnedAt &&
+                             incoming().totalSpent == existing().totalSpent + (existing().coins - incoming().coins)
+                           )
+                         );
+        allow delete: if false;
+      }
     }
 
     match /follows/{followId} {
@@ -436,6 +514,27 @@ service cloud.firestore {
       allow delete: if isVerifiedAdmin();
     }
 
+    match /app_settings/coin_boost_control {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isVerifiedAdmin() &&
+                               incoming().keys().hasAll(['enabled', 'secondsPerCoin', 'coinsPerBoostStep', 'boostMinutesPerStep', 'directLinkBoostMinutes', 'maxBoostStepsPerPost', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['enabled', 'secondsPerCoin', 'coinsPerBoostStep', 'boostMinutesPerStep', 'directLinkBoostMinutes', 'maxBoostStepsPerPost', 'updatedAt']) &&
+                               isValidCoinBoostControl(incoming());
+      allow delete: if isVerifiedAdmin();
+    }
+
+    match /app_settings/direct_links {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isVerifiedAdmin() &&
+                               incoming().links is list &&
+                               incoming().links.size() <= 30 &&
+                               incoming().updatedAt is timestamp &&
+                               incoming().updatedAt <= request.time;
+      allow delete: if isVerifiedAdmin();
+    }
+
     match /posts/{postId} {
       allow get: if isSignedIn() && isValidId(postId) &&
                     (existing().visibility == 'public' || existing().authorId == request.auth.uid || isVerifiedAdmin());
@@ -451,9 +550,15 @@ service cloud.firestore {
                        incoming().commentCount == 0 &&
                        incoming().shareCount == 0 &&
                        incoming().keys().hasAll(['authorId', 'authorName', 'caption', 'youtubeUrl', 'youtubeVideoId', 'postType', 'visibility', 'viewCount', 'likeCount', 'commentCount', 'shareCount', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorPhotoUrl', 'authorUsername', 'caption', 'youtubeUrl', 'youtubeVideoId', 'postType', 'userAdScript', 'visibility', 'viewCount', 'likeCount', 'commentCount', 'shareCount', 'createdAt', 'updatedAt']);
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorPhotoUrl', 'authorUsername', 'caption', 'youtubeUrl', 'youtubeVideoId', 'postType', 'userAdScript', 'visibility', 'viewCount', 'likeCount', 'commentCount', 'shareCount', 'boostExpiresAtMillis', 'createdAt', 'updatedAt']) &&
+                       (
+                         !('boostExpiresAtMillis' in incoming()) ||
+                         incoming().boostExpiresAtMillis == 0 ||
+                         incoming().boostExpiresAtMillis <= request.time.toMillis() + maxDirectLinkFreeBoostMillis() ||
+                         walletSpentInBatch()
+                       );
 
-      // 1. Author edit of post metadata
+      // 1. Author edit of post metadata (and bounded boost activation)
       allow update: if isSignedIn() && isValidId(postId) &&
                        existing().authorId == request.auth.uid &&
                        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
@@ -461,7 +566,13 @@ service cloud.firestore {
                        incoming().authorId == existing().authorId &&
                        incoming().youtubeVideoId == existing().youtubeVideoId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'postType', 'userAdScript', 'authorName', 'authorPhotoUrl', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'postType', 'userAdScript', 'authorName', 'authorPhotoUrl', 'boostExpiresAtMillis', 'updatedAt']) &&
+                       (
+                         !incoming().diff(existing()).affectedKeys().hasAny(['boostExpiresAtMillis']) ||
+                         incoming().boostExpiresAtMillis == 0 ||
+                         incoming().boostExpiresAtMillis <= request.time.toMillis() + maxDirectLinkFreeBoostMillis() ||
+                         walletSpentInBatch()
+                       );
 
       // 2. Watch-verified unique view (+1)
       allow update: if isSignedIn() && isValidId(postId) &&
@@ -596,6 +707,36 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isVerifiedAdmin();
       }
+    }
+
+    match /device_locks/{deviceHash} {
+      // Exact hash lookup for signed-in clients to verify their device is not already bound to another UID.
+      // Listing is denied to block device hash enumeration.
+      allow get: if isSignedIn() && isValidDeviceHash(deviceHash);
+      allow list: if false;
+
+      allow create: if isSignedIn() && isValidDeviceHash(deviceHash) &&
+                       incoming().keys().hasAll(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().deviceHash == deviceHash &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() && isValidDeviceHash(deviceHash) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().deviceHash == existing().deviceHash &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().updatedAt > existing().updatedAt &&
+                       request.time >= existing().updatedAt + duration.value(1, 'h') &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+
+      // Only the verified admin can reset/delete a device lock.
+      allow delete: if isVerifiedAdmin();
     }
   }
 }

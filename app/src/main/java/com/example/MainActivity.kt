@@ -37,6 +37,10 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+
+    // Configure Firebase App Check with launch intent before any UI, ViewModels, or Firebase calls
+    configureAppCheck(this, intent)
+
     lifecycleScope.launch(Dispatchers.IO) {
       AdMobSdkController.startInitialization(applicationContext)
     }
@@ -71,17 +75,21 @@ fun ClipNestRoot(
   val scope = rememberCoroutineScope()
   val credentialManager = remember(context) { CredentialManager.create(context) }
   val auth = remember { Firebase.auth }
+  val securityGuard = remember(context) { com.example.data.AuthSecurityGuard(context) }
 
   var firebaseUser by remember { mutableStateOf(auth.currentUser) }
   var isSplashComplete by remember { mutableStateOf(false) }
-  var isAutoSignInSettled by remember { mutableStateOf(auth.currentUser != null) }
+  var isAutoSignInSettled by remember { mutableStateOf(false) }
+  var isDeviceLockVerified by remember { mutableStateOf(false) }
+  var authErrorMessage by remember { mutableStateOf<String?>(null) }
 
   DisposableEffect(auth) {
     val listener =
       FirebaseAuth.AuthStateListener { firebaseAuth ->
-        firebaseUser = firebaseAuth.currentUser
-        if (firebaseAuth.currentUser != null) {
-          isAutoSignInSettled = true
+        val updated = firebaseAuth.currentUser
+        firebaseUser = updated
+        if (updated == null) {
+          isDeviceLockVerified = false
         }
       }
     auth.addAuthStateListener(listener)
@@ -90,31 +98,50 @@ fun ClipNestRoot(
 
   LaunchedEffect(Unit) {
     delay(1300L)
-    if (auth.currentUser == null) {
+    val current = auth.currentUser
+    if (current == null) {
       attemptAutoSignIn(
         context = context,
         credentialManager = credentialManager,
         onAuthSuccess = {
+          authErrorMessage = null
           firebaseUser = auth.currentUser
+          isDeviceLockVerified = true
           isAutoSignInSettled = true
         },
-        onUnauthenticated = {
-          firebaseUser = auth.currentUser
+        onUnauthenticated = { deniedMsg ->
+          authErrorMessage = deniedMsg
+          firebaseUser = null
+          isDeviceLockVerified = false
           isAutoSignInSettled = true
         },
         scope = scope,
       )
     } else {
-      firebaseUser = auth.currentUser
-      isAutoSignInSettled = true
+      when (val lockResult = securityGuard.verifyOrBindDeviceAccount(current)) {
+        com.example.data.DeviceLockResult.Allowed -> {
+          authErrorMessage = null
+          firebaseUser = current
+          isDeviceLockVerified = true
+          isAutoSignInSettled = true
+        }
+        is com.example.data.DeviceLockResult.Denied -> {
+          com.example.ui.screens.signOutUser(credentialManager, scope) {
+            authErrorMessage = lockResult.userMessage
+            firebaseUser = null
+            isDeviceLockVerified = false
+            isAutoSignInSettled = true
+          }
+        }
+      }
     }
     isSplashComplete = true
   }
 
   val route =
     when {
-      !isSplashComplete || (!isAutoSignInSettled && firebaseUser == null) -> RootAuthRoute.SPLASH
-      firebaseUser == null -> RootAuthRoute.AUTH
+      !isSplashComplete || !isAutoSignInSettled -> RootAuthRoute.SPLASH
+      firebaseUser == null || !isDeviceLockVerified -> RootAuthRoute.AUTH
       else -> RootAuthRoute.HOME
     }
 
@@ -127,13 +154,16 @@ fun ClipNestRoot(
       RootAuthRoute.SPLASH -> PremiumSplashScreen()
       RootAuthRoute.AUTH ->
         AuthScreen(
+          initialErrorMessage = authErrorMessage,
           onAuthSuccess = {
+            authErrorMessage = null
             firebaseUser = auth.currentUser
-          }
+            isDeviceLockVerified = true
+          },
         )
       RootAuthRoute.HOME -> {
         val activeUser = firebaseUser
-        if (activeUser != null) {
+        if (activeUser != null && isDeviceLockVerified) {
           key(activeUser.uid) {
             ClipNestAppShell(
               currentUserId = activeUser.uid,
@@ -147,9 +177,12 @@ fun ClipNestRoot(
           }
         } else {
           AuthScreen(
+            initialErrorMessage = authErrorMessage,
             onAuthSuccess = {
+              authErrorMessage = null
               firebaseUser = auth.currentUser
-            }
+              isDeviceLockVerified = true
+            },
           )
         }
       }

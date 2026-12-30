@@ -1335,10 +1335,12 @@ private fun ShortsActionMetric(
 
 @Composable
 fun EditProfileDialog(
+  userId: String = "guest",
   initialName: String,
   initialBio: String,
   initialPhotoUrl: String? = null,
   initialCoverUrl: String? = null,
+  onOnboardingSaved: (com.example.data.ProfileOnboardingData) -> Unit = {},
   onDismiss: () -> Unit,
   onSave: (
     name: String,
@@ -1349,6 +1351,14 @@ fun EditProfileDialog(
     onError: (String) -> Unit,
   ) -> Unit,
 ) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val onboardingStore = remember(context) { com.example.data.ProfileOnboardingStore(context) }
+  val existingOnboarding = remember(onboardingStore, userId) { onboardingStore.load(userId) }
+  val isOnboardingLocked = existingOnboarding?.locked == true
+
+  var onboardingDraft by remember(existingOnboarding) {
+    mutableStateOf(existingOnboarding ?: com.example.data.ProfileOnboardingData())
+  }
   var name by remember { mutableStateOf(initialName) }
   var bio by remember { mutableStateOf(initialBio) }
   var selectedPhotoUrl by remember {
@@ -1376,7 +1386,7 @@ fun EditProfileDialog(
     title = { Text("Edit Profile", style = MaterialTheme.typography.titleLarge, color = ClipNestText) },
     text = {
       Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         Text(
@@ -1541,6 +1551,16 @@ fun EditProfileDialog(
           shape = RoundedCornerShape(12.dp),
           modifier = Modifier.fillMaxWidth().testTag("edit_profile_bio_input"),
         )
+
+        ProfileOnboardingFormSection(
+          draft = onboardingDraft,
+          isLocked = isOnboardingLocked,
+          onDraftChange = {
+            onboardingDraft = it
+            errorText = null
+          },
+        )
+
         if (!errorText.isNullOrBlank()) {
           Text(text = errorText!!, style = MaterialTheme.typography.bodyMedium, color = ClipNestBadge)
         }
@@ -1553,6 +1573,34 @@ fun EditProfileDialog(
             errorText = "Name cannot be empty."
             return@Button
           }
+          if (!isOnboardingLocked) {
+            when {
+              onboardingDraft.heardFrom.isBlank() -> {
+                errorText = "Step 1: Please select where you heard about ClipNest."
+                return@Button
+              }
+              onboardingDraft.workRole == null -> {
+                errorText = "Step 3: Please choose Creator, Promoter, or Both."
+                return@Button
+              }
+              onboardingDraft.categories.isEmpty() -> {
+                errorText = "Step 4: Please select at least one YouTube video category."
+                return@Button
+              }
+              !onboardingDraft.shareOwnVideos && !onboardingDraft.sharePublicVideos -> {
+                errorText = "Step 5: Please tick at least one video sharing preference."
+                return@Button
+              }
+              onboardingDraft.termsChoice != "YES" && onboardingDraft.termsChoice != "NO" -> {
+                errorText = "Step 6: Please select Yes or No for the Terms & Conditions."
+                return@Button
+              }
+              onboardingDraft.termsChoice == "YES" && !onboardingDraft.finalAgreed -> {
+                errorText = "Please tick 'Do you agree to all ClipNest terms?' before saving."
+                return@Button
+              }
+            }
+          }
           isSaving = true
           onSave(
             name,
@@ -1560,6 +1608,15 @@ fun EditProfileDialog(
             selectedPhotoUrl,
             selectedCoverUrl,
             {
+              if (!isOnboardingLocked) {
+                val savedLocked =
+                  onboardingStore.saveLocked(
+                    userId = userId,
+                    draft = onboardingDraft,
+                    promoSeed = userId.ifBlank { name },
+                  )
+                onOnboardingSaved(savedLocked)
+              }
               isSaving = false
               onDismiss()
             },
@@ -1570,10 +1627,14 @@ fun EditProfileDialog(
           )
         },
         enabled = !isSaving,
-        colors = ButtonDefaults.buttonColors(containerColor = ClipNestPrimary),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
         modifier = Modifier.testTag("edit_profile_save_button"),
       ) {
-        Text("Save", color = Color.White)
+        Text(
+          text = if (isOnboardingLocked) "Save Name & Bio" else "Save",
+          color = Color.White,
+          fontWeight = FontWeight.Bold,
+        )
       }
     },
     dismissButton = {

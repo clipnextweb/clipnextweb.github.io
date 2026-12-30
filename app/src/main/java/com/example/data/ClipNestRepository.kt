@@ -1854,6 +1854,9 @@ class ClipNestRepository(
   override fun observeCoinBoostControlConfig(): Flow<CoinBoostControlConfig> =
     sharedSync?.observeCoinBoostControlConfig() ?: flowOf(CoinBoostControlConfig())
 
+  override fun observeRewardSchedules(): Flow<Map<String, RewardGroupSchedule>> =
+    sharedSync?.observeRewardSchedules() ?: flowOf(emptyMap())
+
   override fun observeDirectLinks(): Flow<List<DirectLinkAdItem>> =
     sharedSync?.observeDirectLinks() ?: flowOf(emptyList())
 

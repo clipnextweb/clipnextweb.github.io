@@ -192,6 +192,18 @@
         "lastActionAt": { "type": "string", "format": "date-time", "description": "Timestamp of most recent action for cooldown verification." }
       },
       "required": ["action", "lastPostId", "lastTargetId", "lastDeviceHash", "dailyCount", "windowStartAt", "lastActionAt"]
+    },
+    "DeviceLock": {
+      "title": "DeviceLock",
+      "description": "Maps a UID-independent salted hardware device hash to its single permitted owner UID to prevent multi-account creation on the same device.",
+      "type": "object",
+      "properties": {
+        "deviceHash": { "type": "string", "description": "Salted SHA-256 hardware device hash matching the document ID." },
+        "ownerId": { "type": "string", "description": "Firebase Auth UID permanently bound to this device." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when device lock was first created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the last verified sign-in heartbeat." }
+      },
+      "required": ["deviceHash", "ownerId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -242,6 +254,10 @@
     "/posts/{postId}/comments/{commentId}": {
       "schema": { "$ref": "#/entities/PostComment" },
       "description": "Comments on a ClipNest video post."
+    },
+    "/device_locks/{deviceHash}": {
+      "schema": { "$ref": "#/entities/DeviceLock" },
+      "description": "One-device to one-account hardware binding ledger preventing multiple accounts per device."
     }
   }
 }

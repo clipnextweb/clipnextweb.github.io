@@ -708,5 +708,35 @@ service cloud.firestore {
         allow delete: if isVerifiedAdmin();
       }
     }
+
+    match /device_locks/{deviceHash} {
+      // Exact hash lookup for signed-in clients to verify their device is not already bound to another UID.
+      // Listing is denied to block device hash enumeration.
+      allow get: if isSignedIn() && isValidDeviceHash(deviceHash);
+      allow list: if false;
+
+      allow create: if isSignedIn() && isValidDeviceHash(deviceHash) &&
+                       incoming().keys().hasAll(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().deviceHash == deviceHash &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() && isValidDeviceHash(deviceHash) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['deviceHash', 'ownerId', 'createdAt', 'updatedAt']) &&
+                       incoming().deviceHash == existing().deviceHash &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().updatedAt > existing().updatedAt &&
+                       request.time >= existing().updatedAt + duration.value(1, 'h') &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+
+      // Only the verified admin can reset/delete a device lock.
+      allow delete: if isVerifiedAdmin();
+    }
   }
 }

@@ -112,6 +112,9 @@ interface ClipNestDataSource {
   fun observeCoinBoostControlConfig(): Flow<CoinBoostControlConfig> =
     kotlinx.coroutines.flow.flowOf(CoinBoostControlConfig())
 
+  fun observeRewardSchedules(): Flow<Map<String, RewardGroupSchedule>> =
+    kotlinx.coroutines.flow.flowOf(emptyMap())
+
   fun observeDirectLinks(): Flow<List<DirectLinkAdItem>> =
     kotlinx.coroutines.flow.flowOf(emptyList())
 

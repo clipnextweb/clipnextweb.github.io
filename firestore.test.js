@@ -1212,3 +1212,100 @@ test("Anti-Farming Likes, Comments, and Shares: parity, cooldowns, uniqueness, a
   });
   await assertFails(dupShareBatch.commit());
 });
+
+test("DeviceLocks (/device_locks/{deviceHash}): 1-device-1-account enforcement, no enumeration, no owner transfer, 1h update throttle, admin-only delete", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const adminDb = testEnv.authenticatedContext("admin_uid_1", {
+    email: "shahadathosssain111@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const deviceHash = "abcdef0123456789abcdef0123456789";
+  const now = new Date(Date.now() - 5000);
+
+  // Unauthenticated read/write MUST fail
+  await assertFails(unauthDb.collection("device_locks").doc(deviceHash).get());
+  await assertFails(
+    unauthDb.collection("device_locks").doc(deviceHash).set({
+      deviceHash,
+      ownerId: ALICE_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Listing all device locks MUST fail even for signed-in users
+  await assertFails(aliceDb.collection("device_locks").get());
+
+  // Spoofed ownerId on create MUST fail
+  await assertFails(
+    aliceDb.collection("device_locks").doc(deviceHash).set({
+      deviceHash,
+      ownerId: BOB_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Alice binds this device to her UID
+  await assertSucceeds(
+    aliceDb.collection("device_locks").doc(deviceHash).set({
+      deviceHash,
+      ownerId: ALICE_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Bob can check the lock exists (get), but CANNOT overwrite or claim Alice's device
+  await assertSucceeds(bobDb.collection("device_locks").doc(deviceHash).get());
+  await assertFails(
+    bobDb.collection("device_locks").doc(deviceHash).set({
+      deviceHash,
+      ownerId: BOB_UID,
+      createdAt: new Date(Date.now() - 1000),
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    bobDb.collection("device_locks").doc(deviceHash).update({
+      ownerId: BOB_UID,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Alice CANNOT transfer ownership to Bob
+  await assertFails(
+    aliceDb.collection("device_locks").doc(deviceHash).update({
+      ownerId: BOB_UID,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Rapid heartbeat update within 1h MUST fail (prevents write spam)
+  await assertFails(
+    aliceDb.collection("device_locks").doc(deviceHash).update({
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // After 1h elapsed, Alice's heartbeat update succeeds
+  const overOneHourAgo = new Date(Date.now() - 3700000);
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("device_locks").doc(deviceHash).update({
+      updatedAt: overOneHourAgo,
+    });
+  });
+  await assertSucceeds(
+    aliceDb.collection("device_locks").doc(deviceHash).update({
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Neither Alice nor Bob can delete a device lock; only verified Admin can
+  await assertFails(aliceDb.collection("device_locks").doc(deviceHash).delete());
+  await assertFails(bobDb.collection("device_locks").doc(deviceHash).delete());
+  await assertSucceeds(adminDb.collection("device_locks").doc(deviceHash).delete());
+});
+

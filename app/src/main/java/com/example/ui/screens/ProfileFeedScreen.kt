@@ -112,6 +112,8 @@ fun ProfileFeedScreen(
   friendsCount: Int = 0,
   pendingFollowBackCount: Int = 0,
   coinBalance: Long = 0L,
+  assignedRewardSchedule: com.example.data.RewardGroupSchedule? = null,
+  rewardGroupJoinedAtMs: Long = 0L,
   scrollToTopTrigger: Int,
   showSignOut: Boolean = false,
   isRefreshing: Boolean = false,
@@ -121,6 +123,7 @@ fun ProfileFeedScreen(
   onOpenEditProfile: (name: String, bio: String, photoUrl: String?, coverUrl: String?) -> Unit,
   onOpenFollowersManager: (SocialManagerTab) -> Unit = {},
   onOpenSettings: () -> Unit,
+  onOpenRewardClaim: () -> Unit = onOpenSettings,
   onPostClick: (VideoPost) -> Unit,
   onDeletePost: (String) -> Unit,
   onSignOut: () -> Unit,
@@ -346,6 +349,13 @@ fun ProfileFeedScreen(
             PremiumCoinPill(
               coinBalance = coinBalance,
               modifier = Modifier.testTag("profile_coin_balance_chip"),
+            )
+
+            com.example.ui.components.ProfileRewardCountdownCard(
+              followerCount = followersCount.toLong(),
+              assignedSchedule = assignedRewardSchedule,
+              joinedAtMs = rewardGroupJoinedAtMs,
+              onOpenRewardClaim = onOpenRewardClaim,
             )
 
             Surface(

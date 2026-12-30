@@ -164,6 +164,7 @@ fun ClipNestAppShell(
   val metaTagControlConfig by viewModel.metaTagControlConfig.collectAsStateWithLifecycle()
   val todayMetaSavesUsed by viewModel.todayMetaSavesUsed.collectAsStateWithLifecycle()
   val coinBoostControlConfig by viewModel.coinBoostControlConfig.collectAsStateWithLifecycle()
+  val rewardSchedules by viewModel.rewardSchedules.collectAsStateWithLifecycle()
   val directLinks by viewModel.directLinks.collectAsStateWithLifecycle()
   val coinWallet by viewModel.coinWallet.collectAsStateWithLifecycle()
   val viewingCreator by viewModel.viewingCreator.collectAsStateWithLifecycle()
@@ -187,6 +188,7 @@ fun ClipNestAppShell(
 
   var showCreatePostSheet by remember { mutableStateOf(false) }
   var showSettingsScreen by remember { mutableStateOf(false) }
+  var openRewardClaimDirect by remember { mutableStateOf(false) }
   var followersManagerInitialTab by remember { mutableStateOf<SocialManagerTab?>(null) }
   var editProfileDraft by remember { mutableStateOf<EditProfileDraft?>(null) }
   var shortsViewerState by remember { mutableStateOf<Pair<List<VideoPost>, Int>?>(null) }
@@ -217,6 +219,31 @@ fun ClipNestAppShell(
     activeUserProfile?.resolvedUsername()
       ?: appSettings.yourIdMonetization.username.takeIf { MetaTagValidator.isValidUsername(it) }
       ?: settingsStore.ensurePublicUsername(currentUserId, initialDisplayName)
+  val sessionStartMs = remember { System.currentTimeMillis() }
+  LaunchedEffect(currentUserId, followerIds.size, allPosts.size) {
+    val assignment =
+      com.example.ui.components.RewardClaimGroupResolver.resolve(followerIds.size.toLong())
+    val groupCode = assignment.group?.code ?: return@LaunchedEffect
+    val myPosts = allPosts.filter { it.authorId == currentUserId && !it.isHiddenByModeration() }
+    val dayStartMs = System.currentTimeMillis() - (24L * 60L * 60L * 1000L)
+    val dailyCount = myPosts.count { (it.createdAt?.toDate()?.time ?: 0L) >= dayStartMs }.toLong()
+    val totalViews = myPosts.sumOf { it.viewCount.coerceAtLeast(0L) }
+    val boostCount = myPosts.count { it.boostExpiresAtMillis > 0L }.toLong()
+    val mins = ((System.currentTimeMillis() - sessionStartMs) / 60_000L).coerceAtLeast(1L)
+    com.example.data.RewardPromoRtdbSync.syncGroupActivity(
+      context = context,
+      userId = currentUserId,
+      displayName = activeUserProfile?.displayName?.ifBlank { null } ?: initialDisplayName,
+      username = publicUsername,
+      followerCount = followerIds.size.toLong(),
+      groupCode = groupCode,
+      uploadsCount = myPosts.size.toLong(),
+      dailyUploads = dailyCount,
+      totalViews = totalViews,
+      boostCount = boostCount,
+      timeSpentMinutes = mins,
+    )
+  }
   val hostingBaseUrl = stringResource(R.string.public_hosting_base_url)
   val personalChannelUrl =
     remember(hostingBaseUrl, publicUsername) {
@@ -347,7 +374,22 @@ fun ClipNestAppShell(
             onSelectFilter = viewModel::setNotificationFilter,
             onNotificationClick = viewModel::openNotification,
           )
-        MainTab.PROFILE ->
+        MainTab.PROFILE -> {
+          val profileAssignment =
+            remember(followerIds.size) {
+              com.example.ui.components.RewardClaimGroupResolver.resolve(followerIds.size.toLong())
+            }
+          val profileAssignedSchedule =
+            profileAssignment.group?.let { rewardSchedules[it.code] }
+          val profileJoinedAtMs =
+            remember(currentUserId, profileAssignment.group?.code, profileAssignedSchedule?.updatedAt) {
+              com.example.ui.components.RewardClaimMembershipStore.ensureMembershipIfAllowed(
+                context = context,
+                userId = currentUserId,
+                assignment = profileAssignment,
+                schedule = profileAssignedSchedule,
+              )
+            }
           ProfileFeedScreen(
             userProfileState = userProfileState,
             filteredPostsState = filteredProfilePosts,
@@ -359,6 +401,8 @@ fun ClipNestAppShell(
             friendsCount = mutualFriendIds.size,
             pendingFollowBackCount = (followerIds - followingIds).size,
             coinBalance = coinWallet.coins,
+            assignedRewardSchedule = profileAssignedSchedule,
+            rewardGroupJoinedAtMs = profileJoinedAtMs,
             scrollToTopTrigger = scrollToTopTrigger,
             showSignOut = isLoginEnabled,
             isRefreshing = isRefreshing,
@@ -369,12 +413,20 @@ fun ClipNestAppShell(
               editProfileDraft = EditProfileDraft(name, bio, photoUrl, coverUrl)
             },
             onOpenFollowersManager = { tab -> followersManagerInitialTab = tab },
-            onOpenSettings = { showSettingsScreen = true },
+            onOpenSettings = {
+              openRewardClaimDirect = false
+              showSettingsScreen = true
+            },
+            onOpenRewardClaim = {
+              openRewardClaimDirect = true
+              showSettingsScreen = true
+            },
             onPostClick = openPostAction,
             onDeletePost = viewModel::deletePost,
             onSignOut = { signOutUser(credentialManager, scope) },
             onChromeBarsVisibilityChange = { visible -> areChromeBarsVisible = visible },
           )
+        }
       }
     }
 
@@ -447,6 +499,25 @@ fun ClipNestAppShell(
       enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(),
       exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
     ) {
+      val settingsAssignment =
+        remember(followerIds.size) {
+          com.example.ui.components.RewardClaimGroupResolver.resolve(followerIds.size.toLong())
+        }
+      val settingsAssignedSchedule =
+        settingsAssignment.group?.let { rewardSchedules[it.code] }
+      val settingsJoinedAtMs =
+        remember(currentUserId, settingsAssignment.group?.code, settingsAssignedSchedule?.updatedAt) {
+          com.example.ui.components.RewardClaimMembershipStore.ensureMembershipIfAllowed(
+            context = context,
+            userId = currentUserId,
+            assignment = settingsAssignment,
+            schedule = settingsAssignedSchedule,
+          )
+        }
+      val onboardingStoreForSettings = remember(context) { com.example.data.ProfileOnboardingStore(context) }
+      val currentOnboardingData = remember(onboardingStoreForSettings, currentUserId, editProfileDraft) {
+        onboardingStoreForSettings.load(currentUserId)
+      }
       SettingsScreen(
         settings = appSettings,
         publicUsername = publicUsername,
@@ -455,7 +526,22 @@ fun ClipNestAppShell(
         savedAdsterraMeta = savedAdsterraMeta,
         metaTagControl = metaTagControlConfig,
         todayMetaSavesUsed = todayMetaSavesUsed,
-        onClose = { showSettingsScreen = false },
+        followerCount = followerIds.size.toLong(),
+        userId = currentUserId,
+        assignedRewardSchedule = settingsAssignedSchedule,
+        rewardGroupJoinedAtMs = settingsJoinedAtMs,
+        initialOpenRewardClaim = openRewardClaimDirect,
+        profileOnboarding = currentOnboardingData,
+        onCopyPromoCode = { code ->
+          clipboardManager.setText(AnnotatedString(code))
+          scope.launch {
+            snackbarHostState.showSnackbar("Promo code copied: $code")
+          }
+        },
+        onClose = {
+          showSettingsScreen = false
+          openRewardClaimDirect = false
+        },
         onToggleDarkMode = settingsStore::setDarkMode,
         onToggleAutoPlay = settingsStore::setAutoPlayOnWatch,
         onToggleDataSaver = settingsStore::setDataSaverMode,
@@ -713,10 +799,32 @@ fun ClipNestAppShell(
 
   editProfileDraft?.let { draft ->
     EditProfileDialog(
+      userId = currentUserId,
       initialName = draft.name,
       initialBio = draft.bio,
       initialPhotoUrl = draft.photoUrl,
       initialCoverUrl = draft.coverUrl,
+      onOnboardingSaved = { saved ->
+        com.example.data.RewardPromoRtdbSync.syncPromoterOnboarding(
+          context = context,
+          userId = currentUserId,
+          displayName = draft.name,
+          username = publicUsername,
+          email = "",
+          data = saved,
+        )
+        val msg =
+          if (saved.approvalStatus == "APPROVED") {
+            if (saved.myPromoCode.isNotBlank()) {
+              "Approved! Your Promo Code: ${saved.myPromoCode}"
+            } else {
+              "Profile saved & Approved!"
+            }
+          } else {
+            "Saved (Not Approved)"
+          }
+        scope.launch { snackbarHostState.showSnackbar(msg) }
+      },
       onDismiss = { editProfileDraft = null },
       onSave = { name, bio, photoUrl, coverUrl, onDone, onError ->
         viewModel.updateProfile(

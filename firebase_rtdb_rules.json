@@ -44,6 +44,13 @@
         ".write": true,
         ".validate": "newData.hasChildren(['enabled', 'secondsPerCoin', 'coinsPerBoostStep', 'boostMinutesPerStep', 'directLinkBoostMinutes']) && newData.child('enabled').isBoolean() && newData.child('secondsPerCoin').isNumber() && newData.child('secondsPerCoin').val() >= 10 && newData.child('secondsPerCoin').val() <= 600 && newData.child('coinsPerBoostStep').isNumber() && newData.child('coinsPerBoostStep').val() >= 1 && newData.child('coinsPerBoostStep').val() <= 500 && newData.child('boostMinutesPerStep').isNumber() && newData.child('boostMinutesPerStep').val() >= 5 && newData.child('boostMinutesPerStep').val() <= 1440 && newData.child('directLinkBoostMinutes').isNumber() && newData.child('directLinkBoostMinutes').val() >= 5 && newData.child('directLinkBoostMinutes').val() <= 720"
       },
+      "reward_schedules": {
+        ".read": true,
+        ".write": true,
+        "$groupCode": {
+          ".validate": "!newData.exists() || (($groupCode == 'A' || $groupCode == 'B' || $groupCode == 'C' || $groupCode == 'D') && newData.hasChildren(['groupCode', 'enabled', 'targetTimeMs', 'savedAtMs', 'entryLockUntilMs']) && newData.child('groupCode').isString() && newData.child('groupCode').val() == $groupCode && newData.child('enabled').isBoolean() && newData.child('targetTimeMs').isNumber() && newData.child('savedAtMs').isNumber() && newData.child('entryLockUntilMs').isNumber() && (!newData.hasChild('dateText') || (newData.child('dateText').isString() && newData.child('dateText').val().length <= 20)) && (!newData.hasChild('dayName') || (newData.child('dayName').isString() && newData.child('dayName').val().length <= 24)) && (!newData.hasChild('timeText') || (newData.child('timeText').isString() && newData.child('timeText').val().length <= 16)) && (!newData.hasChild('englishNote') || (newData.child('englishNote').isString() && newData.child('englishNote').val().length <= 1000)) && (!newData.hasChild('banglaNote') || (newData.child('banglaNote').isString() && newData.child('banglaNote').val().length <= 1000)) && (!newData.hasChild('rewardLinkOrCode') || (newData.child('rewardLinkOrCode').isString() && newData.child('rewardLinkOrCode').val().length <= 1000)))"
+        }
+      },
       "direct_links": {
         ".read": true,
         ".write": true,

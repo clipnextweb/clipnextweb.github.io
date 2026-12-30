@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.admin.data.DynamicServerConfig
+import com.example.admin.data.defaultClipnestDynamicServer
 import com.example.admin.data.parseFirebaseJsConfig
 import java.util.UUID
 
@@ -128,8 +129,8 @@ fun DynamicServerCard(
               text =
                 when {
                   activeSavedCount == 0 -> "0 servers • Primary Firebase handles all"
-                  activeSavedCount == 1 -> "1 server • All users routed to Server #1"
-                  else -> "$activeSavedCount servers • Round-Robin user split active"
+                  activeSavedCount == 1 -> "1 server • All videos & docs routed to Server #1"
+                  else -> "$activeSavedCount servers • Round-Robin videos & docs active"
                 },
               style = MaterialTheme.typography.labelSmall,
               color = if (activeSavedCount == 0) mutedColor else DynPrimary,
@@ -193,6 +194,35 @@ fun DynamicServerCard(
               Text(
                 text = "Add",
                 color = Color.White,
+                fontWeight = FontWeight.Bold,
+              )
+            }
+          }
+
+          if (draftServers.none { it.projectId.equals("clipnest-e05a1", ignoreCase = true) }) {
+            OutlinedButton(
+              onClick = {
+                val preset =
+                  defaultClipnestDynamicServer(
+                    label = "Server #${draftServers.size + 1} (clipnest-e05a1)",
+                  )
+                draftServers.add(preset)
+                onShowMessage("Added clipnest-e05a1. Tap Save below to sync.")
+              },
+              shape = RoundedCornerShape(12.dp),
+              border = BorderStroke(1.dp, DynPrimary.copy(alpha = 0.45f)),
+              modifier = Modifier.fillMaxWidth().height(48.dp).testTag("dynamic_server_add_clipnest_preset"),
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = null,
+                tint = DynPrimary,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "Quick Add clipnest-e05a1",
+                color = DynPrimary,
                 fontWeight = FontWeight.Bold,
               )
             }
