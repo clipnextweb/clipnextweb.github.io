@@ -108,6 +108,7 @@ class AdminAdSlotsStore(context: Context) {
   private val videoPromoteCache = VideoPromoteLocalCache(context.applicationContext)
   private val metaTagControlCache = MetaTagControlLocalCache(context.applicationContext)
   private val coinBoostControlCache = CoinBoostControlLocalCache(context.applicationContext)
+  private val rewardClaimControlCache = RewardClaimControlLocalCache(context.applicationContext)
   private val rewardSchedulesCache = AdminRewardSchedulesLocalCache(context.applicationContext)
   private val promoterScheduleCache = AdminPromoterScheduleLocalCache(context.applicationContext)
   private val directLinkCache = DirectLinkLocalCache(context.applicationContext)
@@ -134,6 +135,17 @@ class AdminAdSlotsStore(context: Context) {
   val metaTagControl: StateFlow<MetaTagControlConfig> = metaTagControlCache.config
 
   val coinBoostControl: StateFlow<CoinBoostControlConfig> = coinBoostControlCache.config
+
+  val rewardClaimControl: StateFlow<RewardClaimControlConfig> = rewardClaimControlCache.config
+
+  private val _secretRewards = MutableStateFlow<List<AdminSecretRewardEntry>>(emptyList())
+  val secretRewards: StateFlow<List<AdminSecretRewardEntry>> = _secretRewards.asStateFlow()
+
+  private val _viewerListVideos = MutableStateFlow<List<AdminViewerVideoItem>>(emptyList())
+  val viewerListVideos: StateFlow<List<AdminViewerVideoItem>> = _viewerListVideos.asStateFlow()
+
+  private val _viewerListLoading = MutableStateFlow(false)
+  val viewerListLoading: StateFlow<Boolean> = _viewerListLoading.asStateFlow()
 
   val rewardSchedules: StateFlow<Map<String, RewardGroupSchedule>> = rewardSchedulesCache.schedules
 
@@ -204,6 +216,12 @@ class AdminAdSlotsStore(context: Context) {
       },
       onRemoteCoinBoostControl = { remoteCbc ->
         coinBoostControlCache.saveLocal(remoteCbc)
+      },
+      onRemoteRewardClaimControl = { remoteRcc ->
+        rewardClaimControlCache.saveLocal(remoteRcc)
+      },
+      onRemoteSecretRewards = { remoteSr ->
+        _secretRewards.value = remoteSr
       },
       onRemoteDirectLinks = { remoteLinks ->
         directLinkCache.saveLocal(remoteLinks)
@@ -366,6 +384,40 @@ class AdminAdSlotsStore(context: Context) {
     val sanitized = config.copy(updatedAt = System.currentTimeMillis()).sanitized()
     coinBoostControlCache.saveLocal(sanitized)
     firebaseSync.pushCoinBoostControl(sanitized, onSyncResult)
+  }
+
+  fun saveRewardClaimControl(
+    config: RewardClaimControlConfig,
+    onSyncResult: (Result<Unit>) -> Unit = {},
+  ) {
+    val sanitized = config.copy(updatedAt = System.currentTimeMillis()).sanitized()
+    rewardClaimControlCache.saveLocal(sanitized)
+    firebaseSync.pushRewardClaimControl(sanitized, onSyncResult)
+  }
+
+  fun saveSecretReward(
+    entry: AdminSecretRewardEntry,
+    onSyncResult: (Result<Unit>) -> Unit = {},
+  ) {
+    val safe = entry.sanitized()
+    firebaseSync.pushSecretReward(safe, onSyncResult)
+  }
+
+  fun deleteSecretReward(
+    targetKey: String,
+    onSyncResult: (Result<Unit>) -> Unit = {},
+  ) {
+    firebaseSync.deleteSecretReward(targetKey, onSyncResult)
+  }
+
+  fun refreshViewerListVideos(onResult: (Result<List<AdminViewerVideoItem>>) -> Unit = {}) {
+    if (_viewerListLoading.value) return
+    _viewerListLoading.value = true
+    firebaseSync.fetchViewerListVideos(dynamicServerCache.servers.value) { res ->
+      _viewerListLoading.value = false
+      res.onSuccess { list -> _viewerListVideos.value = list }
+      onResult(res)
+    }
   }
 
   fun saveRewardSchedule(

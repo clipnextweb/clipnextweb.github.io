@@ -57,6 +57,7 @@ class SharedFirebaseSync(
   private val _promotedVideos = MutableStateFlow(readCachedPromotedVideos())
   private val _metaTagControl = MutableStateFlow(readCachedMetaTagControl())
   private val _coinBoostControl = MutableStateFlow(readCachedCoinBoostControl())
+  private val _rewardClaimControl = MutableStateFlow(readCachedRewardClaimControl())
   private val _rewardSchedules = MutableStateFlow(readCachedRewardSchedules())
   private val _directLinks = MutableStateFlow(readCachedDirectLinks())
   private val _boostedVideos = MutableStateFlow(readCachedBoostedVideos())
@@ -131,6 +132,13 @@ class SharedFirebaseSync(
   fun observeCoinBoostControlConfig(): Flow<CoinBoostControlConfig> {
     triggerBackgroundRefreshIfExpired()
     return _coinBoostControl.asStateFlow()
+  }
+
+  fun currentRewardClaimControl(): RewardClaimControlConfig = _rewardClaimControl.value
+
+  fun observeRewardClaimControlConfig(): Flow<RewardClaimControlConfig> {
+    triggerBackgroundRefreshIfExpired()
+    return _rewardClaimControl.asStateFlow()
   }
 
   fun observeRewardSchedules(): Flow<Map<String, RewardGroupSchedule>> {
@@ -214,6 +222,7 @@ class SharedFirebaseSync(
           fetchAndCachePromotedVideos(db, now)
           fetchAndCacheMetaTagControl(db, now)
           fetchAndCacheCoinBoostControl(db, now)
+          fetchAndCacheRewardClaimControl(db, now)
           fetchAndCacheRewardSchedules(db, now)
           fetchAndCacheDirectLinks(db, now)
           fetchAndCacheBoostedVideos(db, now)
@@ -369,6 +378,7 @@ class SharedFirebaseSync(
     fetchAndCachePromotedVideos(db, nowMs)
     fetchAndCacheMetaTagControl(db, nowMs)
     fetchAndCacheCoinBoostControl(db, nowMs)
+    fetchAndCacheRewardClaimControl(db, nowMs)
     fetchAndCacheRewardSchedules(db, nowMs)
     fetchAndCacheDirectLinks(db, nowMs)
     fetchAndCacheBoostedVideos(db, nowMs)
@@ -603,6 +613,31 @@ class SharedFirebaseSync(
           ).sanitized()
         }
       saveCachedCoinBoostControl(next, nowMs)
+    }
+  }
+
+  private suspend fun fetchAndCacheRewardClaimControl(
+    db: FirebaseDatabase,
+    nowMs: Long,
+  ) {
+    runCatching {
+      val snap = db.getReference(PATH_REWARD_CLAIM_CONTROL).get().await()
+      val next =
+        if (!snap.exists()) {
+          RewardClaimControlConfig()
+        } else {
+          RewardClaimControlConfig(
+            minFollowersToJoin =
+              snap.child("minFollowersToJoin").getValue(Long::class.java)
+                ?: RewardClaimControlConfig.DEFAULT_MIN_FOLLOWERS_TO_JOIN,
+            editProfileTermsText =
+              snap.child("editProfileTermsText").getValue(String::class.java)
+                ?.takeIf { it.isNotBlank() }
+                ?: ProfileOnboardingDefaults.TERMS_TEXT_BN,
+            updatedAt = snap.child("updatedAt").getValue(Long::class.java) ?: 0L,
+          ).sanitized()
+        }
+      saveCachedRewardClaimControl(next, nowMs)
     }
   }
 
@@ -2271,6 +2306,7 @@ class SharedFirebaseSync(
     _promotedVideos.value = emptyList()
     _metaTagControl.value = MetaTagControlConfig()
     _coinBoostControl.value = CoinBoostControlConfig()
+    _rewardClaimControl.value = RewardClaimControlConfig()
     _rewardSchedules.value = emptyMap()
     _directLinks.value = emptyList()
     _boostedVideos.value = emptyList()
@@ -2561,6 +2597,38 @@ class SharedFirebaseSync(
       .putLong(KEY_CACHE_TS, nowMs)
       .apply()
     _rewardSchedules.value = clean
+  }
+
+  private fun readCachedRewardClaimControl(): RewardClaimControlConfig {
+    val prefs = appContext.getSharedPreferences(REWARD_CLAIM_CONTROL_PREFS, Context.MODE_PRIVATE)
+    return RewardClaimControlConfig(
+      minFollowersToJoin =
+        prefs.getLong(
+          KEY_RCC_MIN_FOLLOWERS,
+          RewardClaimControlConfig.DEFAULT_MIN_FOLLOWERS_TO_JOIN,
+        ),
+      editProfileTermsText =
+        prefs.getString(KEY_RCC_TERMS, null)
+          ?.takeIf { it.isNotBlank() }
+          ?: ProfileOnboardingDefaults.TERMS_TEXT_BN,
+      updatedAt = prefs.getLong(KEY_RCC_UPDATED_AT, 0L),
+    ).sanitized()
+  }
+
+  private fun saveCachedRewardClaimControl(
+    config: RewardClaimControlConfig,
+    nowMs: Long,
+  ) {
+    val safe = config.sanitized()
+    appContext
+      .getSharedPreferences(REWARD_CLAIM_CONTROL_PREFS, Context.MODE_PRIVATE)
+      .edit()
+      .putLong(KEY_RCC_MIN_FOLLOWERS, safe.minFollowersToJoin)
+      .putString(KEY_RCC_TERMS, safe.editProfileTermsText)
+      .putLong(KEY_RCC_UPDATED_AT, safe.updatedAt)
+      .putLong(KEY_CACHE_TS, nowMs)
+      .apply()
+    _rewardClaimControl.value = safe
   }
 
   private fun readCachedDirectLinks(): List<DirectLinkAdItem> {
@@ -3001,6 +3069,7 @@ class SharedFirebaseSync(
     const val PATH_VIDEO_PROMOTE = "clipnest/video_promote"
     const val PATH_META_TAG_CONTROL = "clipnest/meta_tag_control"
     const val PATH_COIN_BOOST_CONTROL = "clipnest/coin_boost_control"
+    const val PATH_REWARD_CLAIM_CONTROL = "clipnest/reward_claim_control"
     const val PATH_REWARD_SCHEDULES = "clipnest/reward_schedules"
     const val PATH_DIRECT_LINKS = "clipnest/direct_links"
     const val PATH_BOOSTED_VIDEOS = "clipnest/boosted_videos"
@@ -3022,6 +3091,10 @@ class SharedFirebaseSync(
     const val KEY_VC_ENABLED = "vc_limit_enabled"
     const val KEY_VC_LIMIT = "vc_daily_limit"
     const val KEY_VC_UPDATED = "vc_updated_at"
+    const val REWARD_CLAIM_CONTROL_PREFS = "clipnest_user_reward_claim_control"
+    const val KEY_RCC_MIN_FOLLOWERS = "rcc_min_followers"
+    const val KEY_RCC_TERMS = "rcc_terms_text"
+    const val KEY_RCC_UPDATED_AT = "rcc_updated_at"
     const val USER_AD_CONTROL_PREFS = "clipnest_user_ad_control"
     const val KEY_UAC_LONG_SEC = "uac_long_delay_sec"
     const val KEY_UAC_REEL_SEC = "uac_reel_delay_sec"

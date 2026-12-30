@@ -85,9 +85,20 @@ object PresetProfileMedia {
       normalized.startsWith("/sdcard/")
   }
 
+  fun isValidCustomImageUrl(raw: String?): Boolean {
+    val trimmed = raw?.trim().orEmpty()
+    if (trimmed.isEmpty() || trimmed.length > 500) return false
+    if (isBlockedLocalGalleryUri(trimmed)) return false
+    if (trimmed.any { it.isWhitespace() || it == '<' || it == '>' || it == '"' || it == '\'' }) return false
+    if (!trimmed.startsWith("https://", ignoreCase = true)) return false
+    val afterScheme = trimmed.substring(8)
+    val host = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+    return host.contains('.') && host.length >= 4 && !host.startsWith('.') && !host.endsWith('.')
+  }
+
   /**
    * Resolves a user's stored `photoUrl` into either a bundled `@DrawableRes Int` (for presets
-   * and blocked/blank inputs) or an HTTPS image URL (for signed-in Google account avatars).
+   * and blocked/blank inputs) or an HTTPS image URL (for custom URLs & Google avatars).
    */
   fun resolveAvatarModel(photoUrl: String?): Any {
     val trimmed = photoUrl?.trim().orEmpty()
@@ -106,6 +117,21 @@ object PresetProfileMedia {
     return R.drawable.img_default_avatar
   }
 
+  /**
+   * Resolves a user's stored `coverUrl` into either a bundled `@DrawableRes Int` (for presets
+   * and blank/invalid inputs) or a valid custom HTTPS image URL.
+   */
+  fun resolveCoverModel(coverUrl: String?): Any {
+    val trimmed = coverUrl?.trim().orEmpty()
+    if (trimmed.isEmpty() || isBlockedLocalGalleryUri(trimmed)) {
+      return R.drawable.img_profile_cover
+    }
+    val preset = presetCovers.firstOrNull { it.key == trimmed }
+    if (preset != null) return preset.drawableRes
+    if (isValidCustomImageUrl(trimmed)) return trimmed
+    return R.drawable.img_profile_cover
+  }
+
   @DrawableRes
   fun resolveCoverDrawable(coverUrl: String?): Int {
     val trimmed = coverUrl?.trim().orEmpty()
@@ -113,8 +139,7 @@ object PresetProfileMedia {
   }
 
   /**
-   * Strictly enforces that user profile avatar updates only come from built-in presets
-   * or existing valid HTTPS URLs (never device gallery `content://` or `file://` URIs).
+   * Allows built-in presets or valid direct HTTPS image links (never local `content://` or `file://` URIs).
    */
   fun sanitizePresetPhotoUrl(
     candidate: String?,
@@ -130,17 +155,17 @@ object PresetProfileMedia {
     if (isPresetAvatarKey(trimmed)) {
       return trimmed
     }
-    if ((trimmed.startsWith("https://", ignoreCase = true) ||
-        trimmed.startsWith("http://", ignoreCase = true)) &&
-      trimmed == fallback?.trim()
-    ) {
+    if (isValidCustomImageUrl(trimmed)) {
+      return trimmed
+    }
+    if (trimmed.startsWith("http://", ignoreCase = true) && trimmed == fallback?.trim()) {
       return trimmed.take(500)
     }
     return fallback?.takeIf { !isBlockedLocalGalleryUri(it) }?.take(500) ?: AVATAR_DEFAULT_KEY
   }
 
   /**
-   * Strictly enforces that cover banner updates only save built-in ClipNest preset covers.
+   * Allows built-in ClipNest preset covers or valid direct HTTPS image links.
    */
   fun sanitizePresetCoverUrl(
     candidate: String?,
@@ -148,7 +173,71 @@ object PresetProfileMedia {
   ): String {
     val trimmed = candidate?.trim().orEmpty()
     if (isPresetCoverKey(trimmed)) return trimmed
+    if (isValidCustomImageUrl(trimmed)) return trimmed
     val cleanFallback = fallback?.trim().orEmpty()
-    return if (isPresetCoverKey(cleanFallback)) cleanFallback else COVER_DEFAULT_KEY
+    if (isPresetCoverKey(cleanFallback) || isValidCustomImageUrl(cleanFallback)) return cleanFallback
+    return COVER_DEFAULT_KEY
+  }
+}
+
+/**
+ * Tracks independent 30-day (1-month) cooldown locks for Profile Photo and Cover Photo changes.
+ */
+class ProfileMediaLockStore(context: android.content.Context) {
+  private val prefs =
+    context.applicationContext.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
+
+  private fun photoKey(userId: String): String =
+    "photo_updated_${userId.trim().ifBlank { "guest" }}"
+
+  private fun coverKey(userId: String): String =
+    "cover_updated_${userId.trim().ifBlank { "guest" }}"
+
+  fun getPhotoUpdatedAtMs(userId: String): Long = prefs.getLong(photoKey(userId), 0L)
+
+  fun getCoverUpdatedAtMs(userId: String): Long = prefs.getLong(coverKey(userId), 0L)
+
+  fun getPhotoLockedUntilMs(userId: String): Long {
+    val updated = getPhotoUpdatedAtMs(userId)
+    return if (updated > 0L) updated + COOLDOWN_MS else 0L
+  }
+
+  fun getCoverLockedUntilMs(userId: String): Long {
+    val updated = getCoverUpdatedAtMs(userId)
+    return if (updated > 0L) updated + COOLDOWN_MS else 0L
+  }
+
+  fun isPhotoLocked(userId: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+    nowMs < getPhotoLockedUntilMs(userId)
+
+  fun isCoverLocked(userId: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+    nowMs < getCoverLockedUntilMs(userId)
+
+  fun markPhotoChanged(userId: String, nowMs: Long = System.currentTimeMillis()) {
+    prefs.edit().putLong(photoKey(userId), nowMs).apply()
+  }
+
+  fun markCoverChanged(userId: String, nowMs: Long = System.currentTimeMillis()) {
+    prefs.edit().putLong(coverKey(userId), nowMs).apply()
+  }
+
+  fun formatRemainingLock(lockedUntilMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+    val remainingMs = (lockedUntilMs - nowMs).coerceAtLeast(0L)
+    if (remainingMs <= 0L) return ""
+    val days = (remainingMs + DAY_MS - 1L) / DAY_MS
+    val unlockDate =
+      java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.US)
+        .format(java.util.Date(lockedUntilMs))
+    return if (days <= 1L) {
+      "Locked • Change again in 1 day ($unlockDate)"
+    } else {
+      "Locked • Change again in $days days ($unlockDate)"
+    }
+  }
+
+  companion object {
+    private const val PREFS_NAME = "clipnest_profile_media_lock"
+    const val DAY_MS = 24L * 60L * 60L * 1000L
+    const val COOLDOWN_MS = 30L * DAY_MS
   }
 }

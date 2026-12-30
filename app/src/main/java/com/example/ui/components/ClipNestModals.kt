@@ -1340,6 +1340,7 @@ fun EditProfileDialog(
   initialBio: String,
   initialPhotoUrl: String? = null,
   initialCoverUrl: String? = null,
+  termsText: String = com.example.data.ProfileOnboardingDefaults.TERMS_TEXT_BN,
   onOnboardingSaved: (com.example.data.ProfileOnboardingData) -> Unit = {},
   onDismiss: () -> Unit,
   onSave: (
@@ -1353,28 +1354,43 @@ fun EditProfileDialog(
 ) {
   val context = androidx.compose.ui.platform.LocalContext.current
   val onboardingStore = remember(context) { com.example.data.ProfileOnboardingStore(context) }
+  val mediaLockStore = remember(context) { com.example.data.ProfileMediaLockStore(context) }
   val existingOnboarding = remember(onboardingStore, userId) { onboardingStore.load(userId) }
   val isOnboardingLocked = existingOnboarding?.locked == true
+
+  val nowCheckMs = remember { System.currentTimeMillis() }
+  val photoLockedUntilMs = remember(mediaLockStore, userId) { mediaLockStore.getPhotoLockedUntilMs(userId) }
+  val coverLockedUntilMs = remember(mediaLockStore, userId) { mediaLockStore.getCoverLockedUntilMs(userId) }
+  val isPhotoLocked = nowCheckMs < photoLockedUntilMs
+  val isCoverLocked = nowCheckMs < coverLockedUntilMs
 
   var onboardingDraft by remember(existingOnboarding) {
     mutableStateOf(existingOnboarding ?: com.example.data.ProfileOnboardingData())
   }
   var name by remember { mutableStateOf(initialName) }
   var bio by remember { mutableStateOf(initialBio) }
-  var selectedPhotoUrl by remember {
-    mutableStateOf(
-      PresetProfileMedia.sanitizePresetPhotoUrl(
-        candidate = initialPhotoUrl,
-        fallback = initialPhotoUrl,
-      ) ?: PresetProfileMedia.AVATAR_DEFAULT_KEY
+  val initialSanitizedPhoto = remember(initialPhotoUrl) {
+    PresetProfileMedia.sanitizePresetPhotoUrl(
+      candidate = initialPhotoUrl,
+      fallback = initialPhotoUrl,
+    ) ?: PresetProfileMedia.AVATAR_DEFAULT_KEY
+  }
+  val initialSanitizedCover = remember(initialCoverUrl) {
+    PresetProfileMedia.sanitizePresetCoverUrl(
+      candidate = initialCoverUrl,
+      fallback = PresetProfileMedia.COVER_DEFAULT_KEY,
     )
   }
-  var selectedCoverUrl by remember {
+  var selectedPhotoUrl by remember { mutableStateOf(initialSanitizedPhoto) }
+  var customPhotoUrlInput by remember {
     mutableStateOf(
-      PresetProfileMedia.sanitizePresetCoverUrl(
-        candidate = initialCoverUrl,
-        fallback = PresetProfileMedia.COVER_DEFAULT_KEY,
-      )
+      if (PresetProfileMedia.isValidCustomImageUrl(initialPhotoUrl)) initialPhotoUrl.orEmpty() else "",
+    )
+  }
+  var selectedCoverUrl by remember { mutableStateOf(initialSanitizedCover) }
+  var customCoverUrlInput by remember {
+    mutableStateOf(
+      if (PresetProfileMedia.isValidCustomImageUrl(initialCoverUrl)) initialCoverUrl.orEmpty() else "",
     )
   }
   var isSaving by remember { mutableStateOf(false) }
@@ -1408,7 +1424,10 @@ fun EditProfileDialog(
               modifier =
                 Modifier
                   .clip(RoundedCornerShape(12.dp))
-                  .clickable { selectedPhotoUrl = option.key }
+                  .clickable(enabled = !isPhotoLocked) {
+                    selectedPhotoUrl = option.key
+                    customPhotoUrlInput = ""
+                  }
                   .padding(4.dp)
                   .testTag("preset_avatar_${option.key}"),
             ) {
@@ -1457,6 +1476,51 @@ fun EditProfileDialog(
           }
         }
 
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          AsyncImage(
+            model = PresetProfileMedia.resolveAvatarModel(customPhotoUrlInput.trim().ifBlank { selectedPhotoUrl }),
+            placeholder = painterResource(R.drawable.img_default_avatar),
+            error = painterResource(R.drawable.img_default_avatar),
+            contentDescription = "Profile photo preview",
+            contentScale = ContentScale.Crop,
+            modifier =
+              Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .border(1.5.dp, ClipNestPrimary, CircleShape),
+          )
+          OutlinedTextField(
+            value = customPhotoUrlInput,
+            onValueChange = { raw ->
+              customPhotoUrlInput = raw.trim().take(500)
+              if (PresetProfileMedia.isValidCustomImageUrl(customPhotoUrlInput)) {
+                selectedPhotoUrl = customPhotoUrlInput
+                errorText = null
+              }
+            },
+            enabled = !isPhotoLocked,
+            label = { Text("Profile Photo URL (https://)") },
+            placeholder = { Text("https://i.ibb.co/.../photo.webp") },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.weight(1f).testTag("edit_profile_photo_url_input"),
+          )
+        }
+        Text(
+          text =
+            if (isPhotoLocked) {
+              "🔒 ${mediaLockStore.formatRemainingLock(photoLockedUntilMs, nowCheckMs)}"
+            } else {
+              "Paste a direct https:// image link. Once saved, you can change it again after 1 month (30 days)."
+            },
+          style = MaterialTheme.typography.labelSmall,
+          color = if (isPhotoLocked) ClipNestBadge else ClipNestMuted,
+        )
+
         Text(
           text = stringResource(R.string.edit_profile_choose_cover),
           style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
@@ -1476,7 +1540,10 @@ fun EditProfileDialog(
               modifier =
                 Modifier
                   .clip(RoundedCornerShape(12.dp))
-                  .clickable { selectedCoverUrl = option.key }
+                  .clickable(enabled = !isCoverLocked) {
+                    selectedCoverUrl = option.key
+                    customCoverUrlInput = ""
+                  }
                   .padding(2.dp)
                   .testTag("preset_cover_${option.key}"),
             ) {
@@ -1528,10 +1595,44 @@ fun EditProfileDialog(
           }
         }
 
+        AsyncImage(
+          model = PresetProfileMedia.resolveCoverModel(customCoverUrlInput.trim().ifBlank { selectedCoverUrl }),
+          placeholder = painterResource(R.drawable.img_profile_cover),
+          error = painterResource(R.drawable.img_profile_cover),
+          contentDescription = "Cover photo preview",
+          contentScale = ContentScale.Crop,
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .height(78.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .border(1.dp, ClipNestDivider, RoundedCornerShape(12.dp)),
+        )
+        OutlinedTextField(
+          value = customCoverUrlInput,
+          onValueChange = { raw ->
+            customCoverUrlInput = raw.trim().take(500)
+            if (PresetProfileMedia.isValidCustomImageUrl(customCoverUrlInput)) {
+              selectedCoverUrl = customCoverUrlInput
+              errorText = null
+            }
+          },
+          enabled = !isCoverLocked,
+          label = { Text("Cover Photo URL (https://)") },
+          placeholder = { Text("https://i.ibb.co/.../cover.webp") },
+          singleLine = true,
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.fillMaxWidth().testTag("edit_profile_cover_url_input"),
+        )
         Text(
-          text = stringResource(R.string.edit_profile_preset_note),
+          text =
+            if (isCoverLocked) {
+              "🔒 ${mediaLockStore.formatRemainingLock(coverLockedUntilMs, nowCheckMs)}"
+            } else {
+              "Paste a direct https:// image link. Once saved, you can change it again after 1 month (30 days)."
+            },
           style = MaterialTheme.typography.labelSmall,
-          color = ClipNestMuted,
+          color = if (isCoverLocked) ClipNestBadge else ClipNestMuted,
         )
 
         OutlinedTextField(
@@ -1555,6 +1656,7 @@ fun EditProfileDialog(
         ProfileOnboardingFormSection(
           draft = onboardingDraft,
           isLocked = isOnboardingLocked,
+          termsText = termsText,
           onDraftChange = {
             onboardingDraft = it
             errorText = null
@@ -1601,13 +1703,41 @@ fun EditProfileDialog(
               }
             }
           }
+          val trimmedPhotoInput = customPhotoUrlInput.trim()
+          val trimmedCoverInput = customCoverUrlInput.trim()
+          if (!isPhotoLocked && trimmedPhotoInput.isNotEmpty() && !PresetProfileMedia.isValidCustomImageUrl(trimmedPhotoInput)) {
+            errorText = "Enter a valid direct https:// Profile Photo URL."
+            return@Button
+          }
+          if (!isCoverLocked && trimmedCoverInput.isNotEmpty() && !PresetProfileMedia.isValidCustomImageUrl(trimmedCoverInput)) {
+            errorText = "Enter a valid direct https:// Cover Photo URL."
+            return@Button
+          }
+          val finalPhotoUrl =
+            when {
+              isPhotoLocked -> initialSanitizedPhoto
+              trimmedPhotoInput.isNotEmpty() -> trimmedPhotoInput
+              else -> selectedPhotoUrl
+            }
+          val finalCoverUrl =
+            when {
+              isCoverLocked -> initialSanitizedCover
+              trimmedCoverInput.isNotEmpty() -> trimmedCoverInput
+              else -> selectedCoverUrl
+            }
+          val photoChanged = !isPhotoLocked && finalPhotoUrl != initialSanitizedPhoto
+          val coverChanged = !isCoverLocked && finalCoverUrl != initialSanitizedCover
+
           isSaving = true
           onSave(
             name,
             bio,
-            selectedPhotoUrl,
-            selectedCoverUrl,
+            finalPhotoUrl,
+            finalCoverUrl,
             {
+              val savedAtMs = System.currentTimeMillis()
+              if (photoChanged) mediaLockStore.markPhotoChanged(userId, savedAtMs)
+              if (coverChanged) mediaLockStore.markCoverChanged(userId, savedAtMs)
               if (!isOnboardingLocked) {
                 val savedLocked =
                   onboardingStore.saveLocked(

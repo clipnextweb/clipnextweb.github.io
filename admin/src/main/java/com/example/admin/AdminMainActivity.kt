@@ -130,6 +130,10 @@ class AdminMainActivity : ComponentActivity() {
       val promotedVideos by store.promotedVideos.collectAsStateWithLifecycle()
       val metaTagControl by store.metaTagControl.collectAsStateWithLifecycle()
       val coinBoostControl by store.coinBoostControl.collectAsStateWithLifecycle()
+      val rewardClaimControl by store.rewardClaimControl.collectAsStateWithLifecycle()
+      val secretRewards by store.secretRewards.collectAsStateWithLifecycle()
+      val viewerListVideos by store.viewerListVideos.collectAsStateWithLifecycle()
+      val viewerListLoading by store.viewerListLoading.collectAsStateWithLifecycle()
       val rewardSchedules by store.rewardSchedules.collectAsStateWithLifecycle()
       val promoters by store.promoters.collectAsStateWithLifecycle()
       val promoterSchedule by store.promoterSchedule.collectAsStateWithLifecycle()
@@ -188,6 +192,10 @@ class AdminMainActivity : ComponentActivity() {
           promotedVideos = promotedVideos,
           metaTagControl = metaTagControl,
           coinBoostControl = coinBoostControl,
+          rewardClaimControl = rewardClaimControl,
+          secretRewards = secretRewards,
+          viewerListVideos = viewerListVideos,
+          viewerListLoading = viewerListLoading,
           rewardSchedules = rewardSchedules,
           promoters = promoters,
           promoterSchedule = promoterSchedule,
@@ -215,6 +223,10 @@ class AdminMainActivity : ComponentActivity() {
           onSavePromotedVideos = { items, onResult -> store.savePromotedVideos(items, onResult) },
           onSaveMetaTagControl = { cfg, onResult -> store.saveMetaTagControl(cfg, onResult) },
           onSaveCoinBoostControl = { cfg, onResult -> store.saveCoinBoostControl(cfg, onResult) },
+          onSaveRewardClaimControl = { cfg, onResult -> store.saveRewardClaimControl(cfg, onResult) },
+          onSaveSecretReward = { entry, onResult -> store.saveSecretReward(entry, onResult) },
+          onDeleteSecretReward = { key, onResult -> store.deleteSecretReward(key, onResult) },
+          onRefreshViewerList = { onResult -> store.refreshViewerListVideos(onResult) },
           onSaveRewardSchedule = { schedule, onResult -> store.saveRewardSchedule(schedule, onResult) },
           onClearRewardSchedule = { code, onResult -> store.clearRewardSchedule(code, onResult) },
           onSavePromoterSchedule = { schedule, onResult -> store.savePromoterSchedule(schedule, onResult) },
@@ -243,6 +255,10 @@ private fun AdminDashboardScreen(
   promotedVideos: List<PromotedVideoItem>,
   metaTagControl: MetaTagControlConfig,
   coinBoostControl: CoinBoostControlConfig,
+  rewardClaimControl: com.example.admin.data.RewardClaimControlConfig,
+  secretRewards: List<com.example.admin.data.AdminSecretRewardEntry>,
+  viewerListVideos: List<com.example.admin.data.AdminViewerVideoItem>,
+  viewerListLoading: Boolean,
   rewardSchedules: Map<String, com.example.admin.data.RewardGroupSchedule>,
   promoters: List<com.example.admin.data.AdminPromoterEntry>,
   promoterSchedule: com.example.admin.data.AdminPromoterSchedule,
@@ -270,6 +286,10 @@ private fun AdminDashboardScreen(
   onSavePromotedVideos: (List<PromotedVideoItem>, (Result<Unit>) -> Unit) -> Unit,
   onSaveMetaTagControl: (MetaTagControlConfig, (Result<Unit>) -> Unit) -> Unit,
   onSaveCoinBoostControl: (CoinBoostControlConfig, (Result<Unit>) -> Unit) -> Unit,
+  onSaveRewardClaimControl: (com.example.admin.data.RewardClaimControlConfig, (Result<Unit>) -> Unit) -> Unit,
+  onSaveSecretReward: (com.example.admin.data.AdminSecretRewardEntry, (Result<Unit>) -> Unit) -> Unit,
+  onDeleteSecretReward: (String, (Result<Unit>) -> Unit) -> Unit,
+  onRefreshViewerList: ((Result<List<com.example.admin.data.AdminViewerVideoItem>>) -> Unit) -> Unit,
   onSaveRewardSchedule: (com.example.admin.data.RewardGroupSchedule, (Result<Unit>) -> Unit) -> Unit,
   onClearRewardSchedule: (String, (Result<Unit>) -> Unit) -> Unit,
   onSavePromoterSchedule: (com.example.admin.data.AdminPromoterSchedule, (Result<Unit>) -> Unit) -> Unit,
@@ -294,6 +314,9 @@ private fun AdminDashboardScreen(
   val scope = rememberCoroutineScope()
   val lazyListState = rememberLazyListState()
   var isGroupChatExpanded by remember { mutableStateOf(false) }
+  var isSecretRewardExpanded by remember { mutableStateOf(false) }
+  var secretRewardPrefillLink by remember { mutableStateOf("") }
+  var secretRewardPrefillTrigger by remember { mutableStateOf(0) }
   var selectedRewardTargetTab by remember { mutableStateOf(com.example.admin.ui.RewardTargetTab.A) }
   var expandedSlotId by remember { mutableStateOf<String?>(null) }
   var previewVisibleSlotId by remember { mutableStateOf<String?>(null) }
@@ -900,6 +923,76 @@ private fun AdminDashboardScreen(
             onClearSchedule = onClearRewardSchedule,
             onSavePromoterSchedule = onSavePromoterSchedule,
             onClearPromoterSchedule = onClearPromoterSchedule,
+            onShowMessage = { msg ->
+              scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+          )
+        }
+
+        item(key = "admin_reward_claim_control_card_section") {
+          com.example.admin.ui.RewardClaimControlCard(
+            savedConfig = rewardClaimControl,
+            isDarkMode = isDarkMode,
+            onSaveConfig = onSaveRewardClaimControl,
+            onShowMessage = { msg ->
+              scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+          )
+        }
+
+        item(key = "admin_viewer_list_card_section") {
+          com.example.admin.ui.ViewerListCard(
+            videos = viewerListVideos,
+            isLoading = viewerListLoading,
+            isDarkMode = isDarkMode,
+            onRefresh = {
+              onRefreshViewerList { res ->
+                res.fold(
+                  onSuccess = { list ->
+                    scope.launch {
+                      snackbarHostState.showSnackbar("Viewer List updated (${list.size} videos)")
+                    }
+                  },
+                  onFailure = { err ->
+                    scope.launch {
+                      snackbarHostState.showSnackbar("Failed loading Viewer List: ${err.localizedMessage ?: "Unknown error"}")
+                    }
+                  },
+                )
+              }
+            },
+            onSendSecretReward = { item ->
+              val link = item.bestLink()
+              secretRewardPrefillLink = link
+              secretRewardPrefillTrigger += 1
+              isSecretRewardExpanded = true
+              scope.launch {
+                lazyListState.animateScrollToItem(9 + slots.size)
+                snackbarHostState.showSnackbar(
+                  if (link.isNotBlank()) "Video link loaded into Secret Reward."
+                  else "Opened Secret Reward for ${item.bestUploaderId().ifBlank { "uploader" }}."
+                )
+              }
+            },
+            onShowMessage = { msg ->
+              scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+          )
+        }
+
+        item(key = "admin_secret_reward_card_section") {
+          com.example.admin.ui.SecretRewardCard(
+            secretRewards = secretRewards,
+            viewerListVideos = viewerListVideos,
+            groupActivityUsers = groupActivityUsers,
+            promoters = promoters,
+            isDarkMode = isDarkMode,
+            isExpandedOverride = isSecretRewardExpanded,
+            onExpandedChange = { isSecretRewardExpanded = it },
+            prefillVideoLink = secretRewardPrefillLink,
+            prefillTrigger = secretRewardPrefillTrigger,
+            onSaveSecretReward = onSaveSecretReward,
+            onDeleteSecretReward = onDeleteSecretReward,
             onShowMessage = { msg ->
               scope.launch { snackbarHostState.showSnackbar(msg) }
             },

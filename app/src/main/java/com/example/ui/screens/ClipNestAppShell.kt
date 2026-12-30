@@ -164,6 +164,7 @@ fun ClipNestAppShell(
   val metaTagControlConfig by viewModel.metaTagControlConfig.collectAsStateWithLifecycle()
   val todayMetaSavesUsed by viewModel.todayMetaSavesUsed.collectAsStateWithLifecycle()
   val coinBoostControlConfig by viewModel.coinBoostControlConfig.collectAsStateWithLifecycle()
+  val rewardClaimControlConfig by viewModel.rewardClaimControlConfig.collectAsStateWithLifecycle()
   val rewardSchedules by viewModel.rewardSchedules.collectAsStateWithLifecycle()
   val directLinks by viewModel.directLinks.collectAsStateWithLifecycle()
   val coinWallet by viewModel.coinWallet.collectAsStateWithLifecycle()
@@ -220,9 +221,23 @@ fun ClipNestAppShell(
       ?: appSettings.yourIdMonetization.username.takeIf { MetaTagValidator.isValidUsername(it) }
       ?: settingsStore.ensurePublicUsername(currentUserId, initialDisplayName)
   val sessionStartMs = remember { System.currentTimeMillis() }
-  LaunchedEffect(currentUserId, followerIds.size, allPosts.size) {
+  var mySecretReward by remember(currentUserId, publicUsername) {
+    mutableStateOf<com.example.data.UserSecretReward?>(null)
+  }
+  LaunchedEffect(currentUserId, publicUsername, isRefreshing) {
+    mySecretReward =
+      com.example.data.RewardPromoRtdbSync.fetchMySecretReward(
+        context = context,
+        userId = currentUserId,
+        username = publicUsername,
+      )
+  }
+  LaunchedEffect(currentUserId, followerIds.size, allPosts.size, rewardClaimControlConfig.minFollowersToJoin) {
     val assignment =
-      com.example.ui.components.RewardClaimGroupResolver.resolve(followerIds.size.toLong())
+      com.example.ui.components.RewardClaimGroupResolver.resolve(
+        followerIds.size.toLong(),
+        rewardClaimControlConfig.minFollowersToJoin,
+      )
     val groupCode = assignment.group?.code ?: return@LaunchedEffect
     val myPosts = allPosts.filter { it.authorId == currentUserId && !it.isHiddenByModeration() }
     val dayStartMs = System.currentTimeMillis() - (24L * 60L * 60L * 1000L)
@@ -376,8 +391,11 @@ fun ClipNestAppShell(
           )
         MainTab.PROFILE -> {
           val profileAssignment =
-            remember(followerIds.size) {
-              com.example.ui.components.RewardClaimGroupResolver.resolve(followerIds.size.toLong())
+            remember(followerIds.size, rewardClaimControlConfig.minFollowersToJoin) {
+              com.example.ui.components.RewardClaimGroupResolver.resolve(
+                followerIds.size.toLong(),
+                rewardClaimControlConfig.minFollowersToJoin,
+              )
             }
           val profileAssignedSchedule =
             profileAssignment.group?.let { rewardSchedules[it.code] }
@@ -401,8 +419,13 @@ fun ClipNestAppShell(
             friendsCount = mutualFriendIds.size,
             pendingFollowBackCount = (followerIds - followingIds).size,
             coinBalance = coinWallet.coins,
+            minFollowersToJoin = rewardClaimControlConfig.minFollowersToJoin,
             assignedRewardSchedule = profileAssignedSchedule,
             rewardGroupJoinedAtMs = profileJoinedAtMs,
+            secretReward = mySecretReward,
+            onSecretRewardCopied = { msg ->
+              scope.launch { snackbarHostState.showSnackbar(msg) }
+            },
             scrollToTopTrigger = scrollToTopTrigger,
             showSignOut = isLoginEnabled,
             isRefreshing = isRefreshing,
@@ -500,8 +523,11 @@ fun ClipNestAppShell(
       exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
     ) {
       val settingsAssignment =
-        remember(followerIds.size) {
-          com.example.ui.components.RewardClaimGroupResolver.resolve(followerIds.size.toLong())
+        remember(followerIds.size, rewardClaimControlConfig.minFollowersToJoin) {
+          com.example.ui.components.RewardClaimGroupResolver.resolve(
+            followerIds.size.toLong(),
+            rewardClaimControlConfig.minFollowersToJoin,
+          )
         }
       val settingsAssignedSchedule =
         settingsAssignment.group?.let { rewardSchedules[it.code] }
@@ -527,6 +553,7 @@ fun ClipNestAppShell(
         metaTagControl = metaTagControlConfig,
         todayMetaSavesUsed = todayMetaSavesUsed,
         followerCount = followerIds.size.toLong(),
+        minFollowersToJoin = rewardClaimControlConfig.minFollowersToJoin,
         userId = currentUserId,
         assignedRewardSchedule = settingsAssignedSchedule,
         rewardGroupJoinedAtMs = settingsJoinedAtMs,
@@ -804,6 +831,7 @@ fun ClipNestAppShell(
       initialBio = draft.bio,
       initialPhotoUrl = draft.photoUrl,
       initialCoverUrl = draft.coverUrl,
+      termsText = rewardClaimControlConfig.effectiveTermsText(),
       onOnboardingSaved = { saved ->
         com.example.data.RewardPromoRtdbSync.syncPromoterOnboarding(
           context = context,

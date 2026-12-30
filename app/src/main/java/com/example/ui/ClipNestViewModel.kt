@@ -281,6 +281,16 @@ class ClipNestViewModel(
         initialValue = CoinBoostControlConfig(),
       )
 
+  val rewardClaimControlConfig: StateFlow<com.example.data.RewardClaimControlConfig> =
+    repository
+      .observeRewardClaimControlConfig()
+      .catch { emit(com.example.data.RewardClaimControlConfig()) }
+      .stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = com.example.data.RewardClaimControlConfig(),
+      )
+
   val rewardSchedules: StateFlow<Map<String, com.example.data.RewardGroupSchedule>> =
     repository
       .observeRewardSchedules()

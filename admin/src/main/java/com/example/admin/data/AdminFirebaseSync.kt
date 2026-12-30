@@ -88,6 +88,14 @@ class AdminFirebaseSync(context: Context) {
   private var coinBoostControlListener: ValueEventListener? = null
   private var onRemoteCoinBoostControlCallback: ((CoinBoostControlConfig) -> Unit)? = null
 
+  private var rewardClaimControlRef: DatabaseReference? = null
+  private var rewardClaimControlListener: ValueEventListener? = null
+  private var onRemoteRewardClaimControlCallback: ((RewardClaimControlConfig) -> Unit)? = null
+
+  private var secretRewardsRef: DatabaseReference? = null
+  private var secretRewardsListener: ValueEventListener? = null
+  private var onRemoteSecretRewardsCallback: ((List<AdminSecretRewardEntry>) -> Unit)? = null
+
   private var directLinksRef: DatabaseReference? = null
   private var directLinksListener: ValueEventListener? = null
   private var onRemoteDirectLinksCallback: ((List<DirectLinkAdItem>) -> Unit)? = null
@@ -149,6 +157,8 @@ class AdminFirebaseSync(context: Context) {
     onRemoteModeration: (AdminModerationActionState) -> Unit = {},
     onRemoteMetaTagControl: (MetaTagControlConfig) -> Unit = {},
     onRemoteCoinBoostControl: (CoinBoostControlConfig) -> Unit = {},
+    onRemoteRewardClaimControl: (RewardClaimControlConfig) -> Unit = {},
+    onRemoteSecretRewards: (List<AdminSecretRewardEntry>) -> Unit = {},
     onRemoteDirectLinks: (List<DirectLinkAdItem>) -> Unit = {},
     onRemoteRewardSchedules: (Map<String, RewardGroupSchedule>) -> Unit = {},
     onRemotePromoters: (List<AdminPromoterEntry>) -> Unit = {},
@@ -166,6 +176,8 @@ class AdminFirebaseSync(context: Context) {
     onRemoteModerationCallback = onRemoteModeration
     onRemoteMetaTagControlCallback = onRemoteMetaTagControl
     onRemoteCoinBoostControlCallback = onRemoteCoinBoostControl
+    onRemoteRewardClaimControlCallback = onRemoteRewardClaimControl
+    onRemoteSecretRewardsCallback = onRemoteSecretRewards
     onRemoteDirectLinksCallback = onRemoteDirectLinks
     onRemoteRewardSchedulesCallback = onRemoteRewardSchedules
     onRemotePromotersCallback = onRemotePromoters
@@ -722,6 +734,84 @@ class AdminFirebaseSync(context: Context) {
       }
     coinBoostControlListener = cbcValueListener
     cbcRef.addValueEventListener(cbcValueListener)
+
+    val rccRef = db.getReference(PATH_REWARD_CLAIM_CONTROL)
+    rewardClaimControlRef = rccRef
+    rewardClaimControlListener?.let { rccRef.removeEventListener(it) }
+    val rccValueListener =
+      object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+          _syncStatus.value = AdminSyncStatus.Connected(projectId)
+          if (!snapshot.exists()) {
+            onRemoteRewardClaimControlCallback?.invoke(RewardClaimControlConfig())
+            return
+          }
+          onRemoteRewardClaimControlCallback?.invoke(
+            RewardClaimControlConfig(
+              minFollowersToJoin =
+                snapshot.child("minFollowersToJoin").getValue(Long::class.java)
+                  ?: RewardClaimControlLocalCache.DEFAULT_MIN_FOLLOWERS_TO_JOIN,
+              editProfileTermsText =
+                snapshot.child("editProfileTermsText").getValue(String::class.java)
+                  ?.takeIf { it.isNotBlank() }
+                  ?: RewardClaimControlLocalCache.DEFAULT_TERMS_TEXT,
+              updatedAt = snapshot.child("updatedAt").getValue(Long::class.java) ?: 0L,
+            ).sanitized()
+          )
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+          Log.w(TAG, "Admin reward_claim_control listener cancelled: ${error.message}")
+        }
+      }
+    rewardClaimControlListener = rccValueListener
+    rccRef.addValueEventListener(rccValueListener)
+
+    val srRef = db.getReference(PATH_SECRET_REWARDS)
+    secretRewardsRef = srRef
+    secretRewardsListener?.let { srRef.removeEventListener(it) }
+    val srValueListener =
+      object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+          _syncStatus.value = AdminSyncStatus.Connected(projectId)
+          if (!snapshot.exists() || snapshot.childrenCount == 0L) {
+            onRemoteSecretRewardsCallback?.invoke(emptyList())
+            return
+          }
+          val list =
+            snapshot.children.mapNotNull { child ->
+              val key = child.key.orEmpty().trim()
+              val targetUserId =
+                child.child("targetUserId").getValue(String::class.java).orEmpty().ifBlank { key }
+              val videoLink =
+                child.child("videoLink").getValue(String::class.java).orEmpty()
+              val rewardValue =
+                child.child("rewardValue").getValue(String::class.java).orEmpty()
+              val message =
+                child.child("message").getValue(String::class.java).orEmpty()
+              val updatedAtMs =
+                child.child("updatedAtMs").getValue(Long::class.java) ?: 0L
+              if (key.isBlank() || rewardValue.isBlank()) null
+              else {
+                AdminSecretRewardEntry(
+                  targetKey = key,
+                  targetUserId = targetUserId,
+                  videoLink = videoLink,
+                  rewardValue = rewardValue,
+                  message = message,
+                  updatedAtMs = updatedAtMs,
+                ).sanitized()
+              }
+            }.sortedByDescending { it.updatedAtMs }
+          onRemoteSecretRewardsCallback?.invoke(list)
+        }
+
+        override fun onCancelled(error: DatabaseError) {
+          Log.w(TAG, "Admin secret_rewards listener cancelled: ${error.message}")
+        }
+      }
+    secretRewardsListener = srValueListener
+    srRef.addValueEventListener(srValueListener)
 
     val rsRef = db.getReference(PATH_REWARD_SCHEDULES)
     rewardSchedulesRef = rsRef
@@ -1383,6 +1473,239 @@ class AdminFirebaseSync(context: Context) {
       }
   }
 
+  fun pushRewardClaimControl(
+    config: RewardClaimControlConfig,
+    onComplete: (Result<Unit>) -> Unit = {},
+  ) {
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    val safe = config.sanitized()
+    val ref = rewardClaimControlRef ?: db.getReference(PATH_REWARD_CLAIM_CONTROL)
+    val payload =
+      mapOf(
+        "minFollowersToJoin" to safe.minFollowersToJoin,
+        "editProfileTermsText" to safe.editProfileTermsText,
+        "updatedAt" to System.currentTimeMillis(),
+      )
+    ref
+      .setValue(payload)
+      .addOnSuccessListener {
+        bumpConfigVersion(db)
+        _syncStatus.value = AdminSyncStatus.Connected(projectId)
+        onComplete(Result.success(Unit))
+      }
+      .addOnFailureListener { err ->
+        Log.w(TAG, "Failed writing reward_claim_control", err)
+        val msg = err.localizedMessage ?: "Sync failed"
+        _syncStatus.value =
+          AdminSyncStatus.Error(
+            message = msg,
+            isPermissionDenied = msg.contains("permission", ignoreCase = true),
+          )
+        onComplete(Result.failure(err))
+      }
+  }
+
+  fun pushSecretReward(
+    entry: AdminSecretRewardEntry,
+    onComplete: (Result<Unit>) -> Unit = {},
+  ) {
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    val safe = entry.sanitized()
+    if (!safe.isValid() || safe.targetKey.isBlank()) {
+      onComplete(Result.failure(IllegalArgumentException("Target User ID and reward are required.")))
+      return
+    }
+    val ref = (secretRewardsRef ?: db.getReference(PATH_SECRET_REWARDS)).child(safe.targetKey)
+    val payload =
+      mapOf(
+        "targetUserId" to safe.targetUserId,
+        "videoLink" to safe.videoLink,
+        "rewardValue" to safe.rewardValue,
+        "message" to safe.message,
+        "updatedAtMs" to System.currentTimeMillis(),
+      )
+    ref
+      .setValue(payload)
+      .addOnSuccessListener {
+        _syncStatus.value = AdminSyncStatus.Connected(projectId)
+        onComplete(Result.success(Unit))
+      }
+      .addOnFailureListener { err ->
+        Log.w(TAG, "Failed writing secret reward for ${safe.targetKey}", err)
+        onComplete(Result.failure(err))
+      }
+  }
+
+  fun deleteSecretReward(
+    targetKey: String,
+    onComplete: (Result<Unit>) -> Unit = {},
+  ) {
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    val cleanKey = SecretRewardValidator.sanitizeFirebaseKey(targetKey)
+    if (cleanKey.isBlank()) {
+      onComplete(Result.failure(IllegalArgumentException("Invalid key.")))
+      return
+    }
+    val ref = (secretRewardsRef ?: db.getReference(PATH_SECRET_REWARDS)).child(cleanKey)
+    ref
+      .removeValue()
+      .addOnSuccessListener {
+        _syncStatus.value = AdminSyncStatus.Connected(projectId)
+        onComplete(Result.success(Unit))
+      }
+      .addOnFailureListener { err ->
+        Log.w(TAG, "Failed deleting secret reward $cleanKey", err)
+        onComplete(Result.failure(err))
+      }
+  }
+
+  /**
+   * Loads user videos from primary RTDB and all enabled Dynamic Server RTDB endpoints,
+   * deduplicates by postId (keeping highest viewCount), and sorts highest views first.
+   */
+  fun fetchViewerListVideos(
+    dynamicServers: List<DynamicServerConfig>,
+    onComplete: (Result<List<AdminViewerVideoItem>>) -> Unit,
+  ) {
+    val db = ensureDatabase()
+    if (db == null) {
+      onComplete(Result.failure(IllegalStateException("Firebase unavailable")))
+      return
+    }
+    db.getReference(PATH_POSTS)
+      .get()
+      .addOnSuccessListener { primarySnap ->
+        Thread {
+          runCatching {
+            val merged = linkedMapOf<String, AdminViewerVideoItem>()
+
+            fun upsert(item: AdminViewerVideoItem) {
+              val id = item.postId.trim()
+              if (id.isBlank()) return
+              val existing = merged[id]
+              if (existing == null || item.viewCount > existing.viewCount) {
+                merged[id] = item
+              }
+            }
+
+            if (primarySnap.exists()) {
+              primarySnap.children.forEach { child ->
+                if (child.child("hiddenByAdmin").getValue(Boolean::class.java) == true) return@forEach
+                val postId = child.key.orEmpty().trim()
+                val ytUrl = child.child("youtubeUrl").getValue(String::class.java).orEmpty().trim()
+                val ytId =
+                  child.child("youtubeVideoId").getValue(String::class.java).orEmpty().trim()
+                    .ifBlank { AdminModerationValidator.extractYouTubeVideoId(ytUrl) }
+                val authorId = child.child("authorId").getValue(String::class.java).orEmpty().trim()
+                val authorName = child.child("authorName").getValue(String::class.java).orEmpty().trim()
+                val authorUsername = child.child("authorUsername").getValue(String::class.java).orEmpty().trim()
+                if (authorId.isBlank() && authorUsername.isBlank()) return@forEach
+                val caption = child.child("caption").getValue(String::class.java).orEmpty().trim()
+                val viewCount = (child.child("viewCount").getValue(Long::class.java) ?: 0L).coerceAtLeast(0L)
+                val createdAtMs =
+                  child.child("createdAtMillis").getValue(Long::class.java)
+                    ?: child.child("createdAtMs").getValue(Long::class.java)
+                    ?: 0L
+                upsert(
+                  AdminViewerVideoItem(
+                    postId = postId,
+                    authorId = authorId,
+                    authorName = authorName,
+                    authorUsername = authorUsername,
+                    caption = caption,
+                    youtubeUrl = ytUrl,
+                    youtubeVideoId = ytId,
+                    viewCount = viewCount,
+                    createdAtMs = createdAtMs,
+                  )
+                )
+              }
+            }
+
+            // Also merge posts from enabled Dynamic Servers (Round-Robin storage)
+            dynamicServers
+              .filter { it.enabled && it.databaseUrl.trim().startsWith("https://", ignoreCase = true) }
+              .forEach { srv ->
+                val urlStr = srv.databaseUrl.trim().trimEnd('/') + "/clipnest/posts.json"
+                runCatching {
+                  val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 6_000
+                    readTimeout = 6_000
+                  }
+                  if (conn.responseCode in 200..299) {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    if (body.isNotBlank() && body.trim() != "null") {
+                      val root = org.json.JSONObject(body)
+                      val keys = root.keys()
+                      while (keys.hasNext()) {
+                        val k = keys.next()
+                        val obj = root.optJSONObject(k) ?: continue
+                        if (obj.optBoolean("hiddenByAdmin", false)) continue
+                        val ytUrl = obj.optString("youtubeUrl", "").trim()
+                        val ytId =
+                          obj.optString("youtubeVideoId", "").trim()
+                            .ifBlank { AdminModerationValidator.extractYouTubeVideoId(ytUrl) }
+                        val authorId = obj.optString("authorId", "").trim()
+                        val authorName = obj.optString("authorName", "").trim()
+                        val authorUsername = obj.optString("authorUsername", "").trim()
+                        if (authorId.isBlank() && authorUsername.isBlank()) continue
+                        val caption = obj.optString("caption", "").trim()
+                        val viewCount = obj.optLong("viewCount", 0L).coerceAtLeast(0L)
+                        val createdAtMs =
+                          if (obj.has("createdAtMillis")) obj.optLong("createdAtMillis", 0L)
+                          else obj.optLong("createdAtMs", 0L)
+                        upsert(
+                          AdminViewerVideoItem(
+                            postId = obj.optString("id", k).ifBlank { k },
+                            authorId = authorId,
+                            authorName = authorName,
+                            authorUsername = authorUsername,
+                            caption = caption,
+                            youtubeUrl = ytUrl,
+                            youtubeVideoId = ytId,
+                            viewCount = viewCount,
+                            createdAtMs = createdAtMs,
+                          )
+                        )
+                      }
+                    }
+                  }
+                  conn.disconnect()
+                }.onFailure { err ->
+                  Log.w(TAG, "Viewer list skipped server ${srv.projectId}: ${err.message}")
+                }
+              }
+
+            merged.values.sortedWith(
+              compareByDescending<AdminViewerVideoItem> { it.viewCount }
+                .thenByDescending { it.createdAtMs }
+            )
+          }.let { result ->
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+              onComplete(result)
+            }
+          }
+        }.start()
+      }
+      .addOnFailureListener { err ->
+        Log.w(TAG, "Failed loading Viewer List posts", err)
+        onComplete(Result.failure(err))
+      }
+  }
+
   fun pushRewardSchedule(
     schedule: RewardGroupSchedule,
     rankedGroupUsers: List<AdminGroupActivityUser> = emptyList(),
@@ -1964,6 +2287,8 @@ class AdminFirebaseSync(context: Context) {
     val modCb = onRemoteModerationCallback ?: {}
     val mtcCb = onRemoteMetaTagControlCallback ?: {}
     val cbcCb = onRemoteCoinBoostControlCallback ?: {}
+    val rccCb = onRemoteRewardClaimControlCallback ?: {}
+    val srCb = onRemoteSecretRewardsCallback ?: {}
     val dlCb = onRemoteDirectLinksCallback ?: {}
     val rsCb = onRemoteRewardSchedulesCallback ?: {}
     val pCb = onRemotePromotersCallback ?: {}
@@ -1982,6 +2307,8 @@ class AdminFirebaseSync(context: Context) {
       modCb,
       mtcCb,
       cbcCb,
+      rccCb,
+      srCb,
       dlCb,
       rsCb,
       pCb,
@@ -2074,6 +2401,20 @@ class AdminFirebaseSync(context: Context) {
       cbcRef.removeEventListener(cbcListener)
     }
     coinBoostControlListener = null
+
+    val rccRef = rewardClaimControlRef
+    val rccListener = rewardClaimControlListener
+    if (rccRef != null && rccListener != null) {
+      rccRef.removeEventListener(rccListener)
+    }
+    rewardClaimControlListener = null
+
+    val srRef = secretRewardsRef
+    val srListener = secretRewardsListener
+    if (srRef != null && srListener != null) {
+      srRef.removeEventListener(srListener)
+    }
+    secretRewardsListener = null
 
     val dlRef = directLinksRef
     val dlListener = directLinksListener
@@ -2187,6 +2528,8 @@ class AdminFirebaseSync(context: Context) {
     const val PATH_VIDEO_PROMOTE = "clipnest/video_promote"
     const val PATH_META_TAG_CONTROL = "clipnest/meta_tag_control"
     const val PATH_COIN_BOOST_CONTROL = "clipnest/coin_boost_control"
+    const val PATH_REWARD_CLAIM_CONTROL = "clipnest/reward_claim_control"
+    const val PATH_SECRET_REWARDS = "clipnest/secret_rewards"
     const val PATH_REWARD_SCHEDULES = "clipnest/reward_schedules"
     const val PATH_REWARD_BUCKET_REWARDS = "clipnest/reward_bucket_rewards"
     const val PATH_REWARD_USER_REWARDS = "clipnest/reward_user_rewards"

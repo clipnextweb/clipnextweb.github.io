@@ -112,8 +112,11 @@ fun ProfileFeedScreen(
   friendsCount: Int = 0,
   pendingFollowBackCount: Int = 0,
   coinBalance: Long = 0L,
+  minFollowersToJoin: Long = com.example.data.RewardClaimControlConfig.DEFAULT_MIN_FOLLOWERS_TO_JOIN,
   assignedRewardSchedule: com.example.data.RewardGroupSchedule? = null,
   rewardGroupJoinedAtMs: Long = 0L,
+  secretReward: com.example.data.UserSecretReward? = null,
+  onSecretRewardCopied: (String) -> Unit = {},
   scrollToTopTrigger: Int,
   showSignOut: Boolean = false,
   isRefreshing: Boolean = false,
@@ -187,7 +190,7 @@ fun ProfileFeedScreen(
   val photoUrl = profile?.photoUrl ?: fallbackPhotoUrl
 
   val coverUrl = profile?.coverUrl
-  val resolvedCoverRes = PresetProfileMedia.resolveCoverDrawable(coverUrl)
+  val resolvedCoverModel = PresetProfileMedia.resolveCoverModel(coverUrl)
 
   val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -208,8 +211,10 @@ fun ProfileFeedScreen(
       item(key = "profile_header") {
         Column(modifier = Modifier.fillMaxWidth()) {
           Box(modifier = Modifier.fillMaxWidth().height(190.dp)) {
-            Image(
-              painter = painterResource(id = resolvedCoverRes),
+            AsyncImage(
+              model = resolvedCoverModel,
+              placeholder = painterResource(id = R.drawable.img_profile_cover),
+              error = painterResource(id = R.drawable.img_profile_cover),
               contentDescription = stringResource(R.string.cd_edit_avatar_cover),
               contentScale = ContentScale.Crop,
               modifier =
@@ -353,10 +358,18 @@ fun ProfileFeedScreen(
 
             com.example.ui.components.ProfileRewardCountdownCard(
               followerCount = followersCount.toLong(),
+              minFollowersToJoin = minFollowersToJoin,
               assignedSchedule = assignedRewardSchedule,
               joinedAtMs = rewardGroupJoinedAtMs,
               onOpenRewardClaim = onOpenRewardClaim,
             )
+
+            secretReward?.let { sr ->
+              com.example.ui.components.SecretRewardPrivateCard(
+                reward = sr,
+                onCopied = onSecretRewardCopied,
+              )
+            }
 
             Surface(
               shape = RoundedCornerShape(12.dp),

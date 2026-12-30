@@ -127,17 +127,32 @@ data class RewardGroupAssignment(
 object RewardClaimGroupResolver {
   const val MIN_FOLLOWERS_TO_UNLOCK = 1_000L
 
-  fun resolve(rawFollowers: Long): RewardGroupAssignment {
+  fun resolve(
+    rawFollowers: Long,
+    minFollowersToUnlock: Long = MIN_FOLLOWERS_TO_UNLOCK,
+  ): RewardGroupAssignment {
     val count = rawFollowers.coerceAtLeast(0L)
-    if (count < MIN_FOLLOWERS_TO_UNLOCK) {
+    val required = minFollowersToUnlock.coerceAtLeast(0L)
+    if (count < required) {
       return RewardGroupAssignment(
         unlocked = false,
         followerCount = count,
         group = null,
         cycle = 0L,
         rangeStart = 0L,
+        rangeEnd = (required - 1L).coerceAtLeast(0L),
+        followersToUnlock = required - count,
+      )
+    }
+    if (count < MIN_FOLLOWERS_TO_UNLOCK) {
+      return RewardGroupAssignment(
+        unlocked = true,
+        followerCount = count,
+        group = RewardGroupCode.D,
+        cycle = 1L,
+        rangeStart = required,
         rangeEnd = MIN_FOLLOWERS_TO_UNLOCK - 1L,
-        followersToUnlock = MIN_FOLLOWERS_TO_UNLOCK - count,
+        followersToUnlock = 0L,
       )
     }
     val thousandBucket = count / MIN_FOLLOWERS_TO_UNLOCK
@@ -205,12 +220,16 @@ object RewardClaimMembershipStore {
 @Composable
 fun ProfileRewardCountdownCard(
   followerCount: Long,
+  minFollowersToJoin: Long = RewardClaimGroupResolver.MIN_FOLLOWERS_TO_UNLOCK,
   assignedSchedule: RewardGroupSchedule?,
   joinedAtMs: Long,
   onOpenRewardClaim: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val assignment = remember(followerCount) { RewardClaimGroupResolver.resolve(followerCount) }
+  val assignment =
+    remember(followerCount, minFollowersToJoin) {
+      RewardClaimGroupResolver.resolve(followerCount, minFollowersToJoin)
+    }
   val group = assignment.group
   if (!assignment.unlocked || group == null) return
   if (assignedSchedule == null || !assignedSchedule.isActive() || assignedSchedule.groupCode != group.code) {
@@ -314,15 +333,20 @@ fun ProfileRewardCountdownCard(
 @Composable
 fun RewardClaimSettingsCard(
   followerCount: Long,
+  minFollowersToJoin: Long = RewardClaimGroupResolver.MIN_FOLLOWERS_TO_UNLOCK,
   assignedSchedule: RewardGroupSchedule? = null,
   joinedAtMs: Long = 0L,
   onOpenAssignedGroup: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val assignment = remember(followerCount) { RewardClaimGroupResolver.resolve(followerCount) }
+  val safeMinFollowers = minFollowersToJoin.coerceAtLeast(0L)
+  val assignment =
+    remember(followerCount, safeMinFollowers) {
+      RewardClaimGroupResolver.resolve(followerCount, safeMinFollowers)
+    }
   val progress =
-    (assignment.followerCount.toFloat() / RewardClaimGroupResolver.MIN_FOLLOWERS_TO_UNLOCK.toFloat())
-      .coerceIn(0f, 1f)
+    if (safeMinFollowers <= 0L) 1f
+    else (assignment.followerCount.toFloat() / safeMinFollowers.toFloat()).coerceIn(0f, 1f)
   var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
   val validSchedule =
     assignedSchedule?.takeIf {
@@ -416,7 +440,7 @@ fun RewardClaimSettingsCard(
               if (assignment.unlocked && assignment.group != null) {
                 "Cycle ${RewardClaimGroupResolver.formatCount(assignment.cycle)} • ${RewardClaimGroupResolver.formatCount(assignment.followerCount)} followers"
               } else {
-                "Locked • ${RewardClaimGroupResolver.formatCount(assignment.followerCount)} / 1,000 followers"
+                "Locked • ${RewardClaimGroupResolver.formatCount(assignment.followerCount)} / ${RewardClaimGroupResolver.formatCount(safeMinFollowers)} followers"
               },
             style = MaterialTheme.typography.labelSmall,
             color = ClipNestMuted,
@@ -441,7 +465,7 @@ fun RewardClaimSettingsCard(
             trackColor = ClipNestDivider,
           )
           Text(
-            text = "Reach 1,000 followers to unlock your private Reward Claim group (${RewardClaimGroupResolver.formatCount(assignment.followersToUnlock)} more needed).",
+            text = "Reach ${RewardClaimGroupResolver.formatCount(safeMinFollowers)} followers to unlock your private Reward Claim group (${RewardClaimGroupResolver.formatCount(assignment.followersToUnlock)} more needed).",
             style = MaterialTheme.typography.labelSmall,
             color = ClipNestMuted,
           )
@@ -481,6 +505,7 @@ fun RewardClaimSettingsCard(
 @Composable
 fun RewardClaimDetailScreen(
   followerCount: Long,
+  minFollowersToJoin: Long = RewardClaimGroupResolver.MIN_FOLLOWERS_TO_UNLOCK,
   userId: String = "",
   assignedSchedule: RewardGroupSchedule? = null,
   joinedAtMs: Long = 0L,
@@ -491,7 +516,10 @@ fun RewardClaimDetailScreen(
 
   val context = LocalContext.current
   val clipboardManager = LocalClipboardManager.current
-  val assignment = remember(followerCount) { RewardClaimGroupResolver.resolve(followerCount) }
+  val assignment =
+    remember(followerCount, minFollowersToJoin) {
+      RewardClaimGroupResolver.resolve(followerCount, minFollowersToJoin)
+    }
   val group = assignment.group
   val schedule =
     assignedSchedule?.takeIf {

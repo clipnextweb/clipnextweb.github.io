@@ -71,6 +71,7 @@ private val ClipNestDenyRedBg = Color(0x14DC2626)
 fun ProfileOnboardingFormSection(
   draft: ProfileOnboardingData,
   isLocked: Boolean,
+  termsText: String = ProfileOnboardingDefaults.TERMS_TEXT_BN,
   onDraftChange: (ProfileOnboardingData) -> Unit,
 ) {
   if (isLocked) {
@@ -281,7 +282,7 @@ fun ProfileOnboardingFormSection(
         modifier = Modifier.fillMaxWidth(),
       ) {
         Text(
-          text = ProfileOnboardingDefaults.TERMS_TEXT_BN,
+          text = termsText.trim().ifBlank { ProfileOnboardingDefaults.TERMS_TEXT_BN },
           style = MaterialTheme.typography.bodySmall,
           color = ClipNestText,
           lineHeight = 19.sp,

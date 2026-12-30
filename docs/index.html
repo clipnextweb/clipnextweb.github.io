@@ -427,10 +427,12 @@
 
     /* Profile / Creator / Settings */
     .profile-cover-box { position: relative; height: 186px; }
-    .profile-cover-img { height: 144px; background: linear-gradient(135deg, #1877f2 0%, #2563eb 52%, #0ea5e9 100%); }
-    .cover-actions { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
+    .profile-cover-img { position: relative; height: 144px; background: linear-gradient(135deg, #1877f2 0%, #2563eb 52%, #0ea5e9 100%); background-size: cover; background-position: center; overflow: hidden; }
+    .profile-cover-img img.cover-img-el { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-actions { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 2; }
     .cover-actions .icon-circle-btn { background: rgba(255,255,255,0.92); color: #050505; box-shadow: 0 2px 8px rgba(0,0,0,0.16); }
-    .profile-big-avatar { position: absolute; left: 16px; bottom: 0; width: 92px; height: 92px; border-radius: 50%; border: 4px solid var(--bg); background: var(--primary-light); color: var(--primary); font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .profile-big-avatar { position: absolute; left: 16px; bottom: 0; width: 92px; height: 92px; border-radius: 50%; border: 4px solid var(--bg); background: var(--primary-light); color: var(--primary); font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 2; }
+    .profile-big-avatar img, .avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
     .profile-info-pad { padding: 10px 16px 14px; }
     .profile-name { margin: 0; font-size: 22px; font-weight: 800; }
     .profile-handle { color: var(--primary); font-size: 13.5px; font-weight: 600; margin: 2px 0 6px; }
@@ -739,6 +741,10 @@
     .auth-divider { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
     .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--divider); }
     .auth-error { background: rgba(228,30,63,0.1); border: 1px solid rgba(228,30,63,0.35); color: var(--badge); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; font-weight: 600; }
+    .grecaptcha-badge { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+    .auth-recaptcha-note { margin: 2px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted); text-align: center; }
+    .auth-recaptcha-note a { color: var(--primary); text-decoration: none; }
+    .auth-recaptcha-note a:hover { text-decoration: underline; }
     .auth-btn-google {
       width: 100%; height: 48px; border-radius: 12px;
       border: 1px solid var(--divider);
@@ -844,6 +850,16 @@
     }
     .profile-reward-countdown.live { background: #D1FAE5; border-color: #6EE7B7; color: #059669; }
     .profile-reward-countdown.locked { background: #FEF3C7; border-color: #FCD34D; color: #B45309; }
+    .secret-reward-card { margin: 10px 0 6px; padding: 13px; border-radius: 15px; background: #FFFBEB; border: 1.5px solid #F59E0B; color: #78350F; }
+    .secret-reward-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .secret-reward-badge { width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0; background: linear-gradient(135deg, #F59E0B, #B45309); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .secret-reward-title { font-size: 14px; font-weight: 900; color: #78350F; }
+    .secret-reward-sub { font-size: 11.5px; font-weight: 700; color: #B45309; }
+    .secret-reward-msg { background: rgba(255,255,255,0.88); border: 1px solid rgba(245,158,11,0.45); border-radius: 10px; padding: 9px 10px; font-size: 13px; color: #1F2937; margin-bottom: 8px; white-space: pre-wrap; word-break: break-word; }
+    .secret-reward-val { background: #fff; border: 1px solid rgba(245,158,11,0.75); border-radius: 10px; padding: 9px 10px; font-size: 13px; font-weight: 800; color: #050505; word-break: break-all; margin-bottom: 9px; }
+    .secret-reward-actions { display: flex; gap: 8px; }
+    .secret-reward-btn { flex: 1; min-height: 40px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border: 1px solid #F59E0B; background: #fff; color: #B45309; }
+    .secret-reward-btn.primary { background: #B45309; border-color: #B45309; color: #fff; }
     .profile-reward-icon {
       width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center; color: #fff; background: currentColor;
@@ -911,6 +927,13 @@
       font-weight: 800;
     }
     .ep-helper { font-size: 11.5px; color: var(--muted); margin: -2px 0 8px; line-height: 1.45; }
+    .ep-media-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .ep-media-avatar-prev { width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; background: var(--primary-light); color: var(--primary); font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--divider); }
+    .ep-media-avatar-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ep-media-cover-prev { width: 92px; height: 52px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg, #1877f2 0%, #2563eb 52%, #0ea5e9 100%); overflow: hidden; border: 1.5px solid var(--divider); position: relative; }
+    .ep-media-cover-prev img.cover-img-el { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ep-media-note { font-size: 11.5px; color: var(--muted); margin: 2px 0 10px; line-height: 1.4; }
+    .ep-media-note.locked { color: #b45309; font-weight: 700; }
     .ep-chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .ep-chip {
       padding: 7px 11px;
@@ -1113,6 +1136,7 @@
         </form>
       </div>
       <p class="auth-hint">In Chrome, your saved Gmail signs in with one tap.</p>
+      <p class="auth-recaptcha-note">Protected by reCAPTCHA &bull; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy</a> &amp; <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">Terms</a></p>
     </div>
   </div>
 
@@ -1192,7 +1216,7 @@
 
       <section id="tab-profile" class="hidden">
         <div class="profile-cover-box">
-          <div class="profile-cover-img"></div>
+          <div class="profile-cover-img" id="profile-cover-img"></div>
           <div class="cover-actions">
             <button class="icon-circle-btn" id="profile-refresh-btn" type="button" aria-label="Refresh">↻</button>
             <button class="icon-circle-btn" id="profile-settings-btn" type="button" aria-label="Settings">⚙</button>
@@ -1215,6 +1239,7 @@
             </div>
             <span style="font-size:18px;font-weight:800;">›</span>
           </button>
+          <div class="secret-reward-card hidden" id="profile-secret-reward-card" aria-live="polite"></div>
           <div class="stats-grid-3">
             <div class="stat-box"><strong id="stat-posts">0</strong><span>Clips</span></div>
             <div class="stat-box"><strong id="stat-following">0</strong><span>Following</span></div>
@@ -1235,7 +1260,7 @@
 
       <section id="tab-creator" class="hidden">
         <div class="profile-cover-box">
-          <div class="profile-cover-img"></div>
+          <div class="profile-cover-img" id="creator-cover-img"></div>
           <div class="cover-actions">
             <button class="icon-circle-btn" id="creator-back-btn" type="button" aria-label="Back">←</button>
           </div>
@@ -1689,6 +1714,7 @@
         metaVerify: saved.metaVerify || { monetag: "", adsterra: "" },
         metaSaveQuota: saved.metaSaveQuota || { day: "", count: 0 },
         coinBoostControl: { enabled: true, secondsPerCoin: 60, coinsPerBoostStep: 30, boostMinutesPerStep: 60, directLinkBoostMinutes: 30, maxBoostStepsPerPost: 24 },
+        rewardClaimControl: { minFollowersToJoin: 1000, editProfileTermsText: "" },
         directLinks: [],
         boostedVideos: {},
         rewardSchedules: {},
@@ -1696,6 +1722,8 @@
         myGroupRewardCache: {},
         myPromoterRewardCache: "",
         myPromoterRewardFetchedAt: 0,
+        mySecretReward: null,
+        mySecretRewardKeyChecked: "",
         directLinkCursor: 0,
         coinClientId: (typeof saved.coinClientId === "string" && /^[a-zA-Z0-9_-]{8,40}$/.test(saved.coinClientId)) ? saved.coinClientId : ("web_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10)),
         coinBalance: Math.max(0, Math.min(1000000, Math.floor(Number(saved.coinBalance) || 0))),
@@ -2071,11 +2099,19 @@
             if (idx >= ordered.length) return Promise.resolve(null);
             var srv = ordered[idx];
             var dbBase = isSafeHttpsDbUrl(srv.databaseUrl) ? String(srv.databaseUrl).replace(/\/+$/, "") : "";
+            var safePhotoUrl = isValidCustomImageUrl(profile.photoUrl) ? String(profile.photoUrl).trim() : "";
+            var safeCoverUrl = isValidCustomImageUrl(profile.coverUrl) ? String(profile.coverUrl).trim() : "";
+            var photoUpdatedAtMs = Math.max(0, Math.floor(Number(profile.photoUpdatedAtMs) || 0));
+            var coverUpdatedAtMs = Math.max(0, Math.floor(Number(profile.coverUpdatedAtMs) || 0));
             var userDoc = {
               userId: uid,
               username: cleanUser || "creator",
               displayName: safeName,
               bio: safeBio,
+              photoUrl: safePhotoUrl,
+              coverUrl: safeCoverUrl,
+              photoUpdatedAtMs: photoUpdatedAtMs,
+              coverUpdatedAtMs: coverUpdatedAtMs,
               assignedServerId: String(srv.id || "primary"),
               assignedProjectId: String(srv.projectId || ""),
               updatedAtMs: nowMs
@@ -2107,6 +2143,8 @@
                         username: cleanUser,
                         displayName: safeName,
                         bio: safeBio,
+                        photoUrl: safePhotoUrl,
+                        coverUrl: safeCoverUrl,
                         assignedServerId: userDoc.assignedServerId,
                         updatedAtMs: nowMs
                       })
@@ -2276,7 +2314,8 @@
           fetchJson(base + "direct_links.json"),
           fetchJson(base + "boosted_videos.json"),
           fetchJson(base + "reward_schedules.json"),
-          fetchJson(base + "promoter_schedule.json")
+          fetchJson(base + "promoter_schedule.json"),
+          fetchJson(base + "reward_claim_control.json")
         ]).then(function (res) {
           var gotAny = res.some(function (x) { return x !== null; });
           state.adminConnected = gotAny;
@@ -2379,6 +2418,17 @@
             };
           } else {
             state.promoterSchedule = null;
+          }
+          if (res[14] && typeof res[14] === "object") {
+            var rawMinF = res[14].minFollowersToJoin;
+            var parsedMinF = (rawMinF !== undefined && rawMinF !== null && rawMinF !== "" && !isNaN(Number(rawMinF)))
+              ? Math.max(0, Math.min(100000000, Math.floor(Number(rawMinF))))
+              : 1000;
+            var rawTerms = (typeof res[14].editProfileTermsText === "string") ? res[14].editProfileTermsText.trim().slice(0, 4000) : "";
+            state.rewardClaimControl = {
+              minFollowersToJoin: parsedMinF,
+              editProfileTermsText: rawTerms
+            };
           }
           state.myGroupRewardCache = {};
           state.myPromoterRewardCache = "";
@@ -2924,15 +2974,82 @@
         });
       }
 
+      var PROFILE_MEDIA_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+      function isValidCustomImageUrl(raw) {
+        if (typeof raw !== "string") return false;
+        var s = raw.trim();
+        if (s.length < 10 || s.length > 500) return false;
+        if (!/^https:\/\//i.test(s)) return false;
+        if (/[\s<>"'`\\]/.test(s)) return false;
+        if (/^(content|file|data|javascript):/i.test(s)) return false;
+        try {
+          var u = new URL(s);
+          if (u.protocol !== "https:") return false;
+          if (!u.hostname || u.hostname.indexOf(".") === -1) return false;
+          if (u.username || u.password) return false;
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+      function formatMediaLockRemaining(lockedUntilMs) {
+        var remaining = Number(lockedUntilMs) - Date.now();
+        if (!(remaining > 0)) return "";
+        var days = Math.max(1, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
+        var dateStr = "";
+        try {
+          dateStr = new Date(Number(lockedUntilMs)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        } catch (_) {
+          dateStr = "";
+        }
+        return "🔒 Locked • Change again in " + days + (days === 1 ? " day" : " days") + (dateStr ? (" (" + dateStr + ")") : "");
+      }
+      function applyAvatarEl(el, displayName, photoUrl) {
+        if (!el) return;
+        var initial = String(displayName || "C").trim().charAt(0).toUpperCase() || "C";
+        el.textContent = "";
+        var url = isValidCustomImageUrl(photoUrl) ? String(photoUrl).trim() : "";
+        if (url) {
+          var img = document.createElement("img");
+          img.src = url;
+          img.alt = "";
+          img.referrerPolicy = "no-referrer";
+          img.onerror = function () { el.textContent = initial; };
+          el.appendChild(img);
+        } else {
+          el.textContent = initial;
+        }
+      }
+      function applyCoverEl(el, coverUrl) {
+        if (!el) return;
+        var oldImg = el.querySelector("img.cover-img-el");
+        if (oldImg && oldImg.parentNode) oldImg.parentNode.removeChild(oldImg);
+        var url = isValidCustomImageUrl(coverUrl) ? String(coverUrl).trim() : "";
+        if (url) {
+          var img = document.createElement("img");
+          img.className = "cover-img-el";
+          img.src = url;
+          img.alt = "";
+          img.referrerPolicy = "no-referrer";
+          img.onerror = function () {
+            if (img.parentNode) img.parentNode.removeChild(img);
+          };
+          el.insertBefore(img, el.firstChild);
+        }
+      }
+
       function renderProfile() {
         var p = state.profile;
-        document.getElementById("prompt-avatar").textContent = (p.name || "C").charAt(0).toUpperCase();
-        document.getElementById("profile-avatar").textContent = (p.name || "C").charAt(0).toUpperCase();
+        applyAvatarEl(document.getElementById("prompt-avatar"), p.name, p.photoUrl);
+        applyAvatarEl(document.getElementById("profile-avatar"), p.name, p.photoUrl);
+        applyCoverEl(document.getElementById("profile-cover-img"), p.coverUrl);
         document.getElementById("profile-name").textContent = p.name;
         document.getElementById("profile-handle").textContent = "@" + p.username;
         document.getElementById("profile-bio").textContent = p.bio;
         updateProfileCoinChip();
         updateProfileRewardCountdown();
+        renderSecretRewardCard();
+        fetchMySecretRewardWeb(false);
         document.getElementById("stat-posts").textContent = String(state.userPosts.length);
         document.getElementById("stat-following").textContent = String(Object.keys(state.followedIds).length);
         document.getElementById("stat-liked").textContent = String(Object.keys(state.likedIds).length);
@@ -2976,7 +3093,8 @@
         var cr = creatorById[creatorId] || creatorByUser[fallbackUser];
         var display = (cr && cr.name) || fallbackName || "ClipNest Creator";
         var handle = (cr && cr.user) || fallbackUser || "creator";
-        document.getElementById("creator-avatar").textContent = display.charAt(0).toUpperCase();
+        applyAvatarEl(document.getElementById("creator-avatar"), display, (cr && cr.photoUrl) || "");
+        applyCoverEl(document.getElementById("creator-cover-img"), (cr && cr.coverUrl) || "");
         document.getElementById("creator-name").textContent = display;
         document.getElementById("creator-handle").textContent = "@" + handle;
         document.getElementById("creator-bio").textContent = (cr && cr.bio) || "Sharing favorite YouTube clips & Shorts on ClipNest.";
@@ -3719,11 +3837,35 @@
             '</div>';
         }
 
+        var prevPhotoUrl = isValidCustomImageUrl(state.profile.photoUrl) ? String(state.profile.photoUrl).trim() : "";
+        var prevCoverUrl = isValidCustomImageUrl(state.profile.coverUrl) ? String(state.profile.coverUrl).trim() : "";
+        var photoLockedUntil = (Number(state.profile.photoUpdatedAtMs) || 0) > 0 ? (Number(state.profile.photoUpdatedAtMs) + PROFILE_MEDIA_COOLDOWN_MS) : 0;
+        var coverLockedUntil = (Number(state.profile.coverUpdatedAtMs) || 0) > 0 ? (Number(state.profile.coverUpdatedAtMs) + PROFILE_MEDIA_COOLDOWN_MS) : 0;
+        var isPhotoLocked = Date.now() < photoLockedUntil;
+        var isCoverLocked = Date.now() < coverLockedUntil;
+        var photoNoteText = isPhotoLocked ? formatMediaLockRemaining(photoLockedUntil) : "Paste a direct https:// image link. Once saved, you can change it again after 1 month (30 days).";
+        var coverNoteText = isCoverLocked ? formatMediaLockRemaining(coverLockedUntil) : "Paste a direct https:// image link. Once saved, you can change it again after 1 month (30 days).";
+
         openSheet(
           '<div class="sheet-head"><h3>Edit Profile</h3><button class="icon-circle-btn" data-close="1" type="button">✕</button></div>' +
           '<label class="form-label">Display Name</label><input class="form-input" id="ep-name" value="' + escapeText(state.profile.name) + '">' +
           '<label class="form-label">Username</label><input class="form-input" id="ep-user" value="' + escapeText(state.profile.username) + '">' +
           '<label class="form-label">Bio</label><textarea class="form-textarea" id="ep-bio" rows="2">' + escapeText(state.profile.bio) + '</textarea>' +
+          '<div class="ep-section">' +
+            '<p class="ep-section-title">Profile &amp; Cover Photos (Image URL)</p>' +
+            '<label class="form-label" style="margin-top:4px;">Profile Photo URL</label>' +
+            '<div class="ep-media-row">' +
+              '<div class="ep-media-avatar-prev" id="ep-photo-preview"></div>' +
+              '<input class="form-input" id="ep-photo-url" type="url" style="margin:0;flex:1;" placeholder="https://i.ibb.co/..." value="' + escapeText(prevPhotoUrl) + '"' + (isPhotoLocked ? " disabled" : "") + '>' +
+            '</div>' +
+            '<div class="ep-media-note' + (isPhotoLocked ? " locked" : "") + '" id="ep-photo-note">' + escapeText(photoNoteText) + '</div>' +
+            '<label class="form-label" style="margin-top:4px;">Cover Photo URL</label>' +
+            '<div class="ep-media-row">' +
+              '<div class="ep-media-cover-prev" id="ep-cover-preview"></div>' +
+              '<input class="form-input" id="ep-cover-url" type="url" style="margin:0;flex:1;" placeholder="https://i.ibb.co/..." value="' + escapeText(prevCoverUrl) + '"' + (isCoverLocked ? " disabled" : "") + '>' +
+            '</div>' +
+            '<div class="ep-media-note' + (isCoverLocked ? " locked" : "") + '" id="ep-cover-note" style="margin-bottom:0;">' + escapeText(coverNoteText) + '</div>' +
+          '</div>' +
           lockedBannerHtml +
 
           '<div class="ep-section">' +
@@ -3775,7 +3917,7 @@
 
           '<div class="ep-section">' +
             '<p class="ep-section-title"><span class="ep-num">6</span> ClipNest Terms &amp; Conditions</p>' +
-            '<div class="ep-terms-box">' + escapeText(EP_TERMS_TEXT) + '</div>' +
+            '<div class="ep-terms-box">' + escapeText((state.rewardClaimControl && state.rewardClaimControl.editProfileTermsText) || EP_TERMS_TEXT) + '</div>' +
             '<label class="ep-check-card yes' + (draft.termsChoice === "YES" ? " active" : "") + '" id="ep-terms-yes-card">' +
               '<input type="checkbox" id="ep-terms-yes"' + (draft.termsChoice === "YES" ? " checked" : "") + disAttr + '>' +
               '<span><strong>Yes</strong> — I agree to these terms (Eligible for approval)</span>' +
@@ -3803,6 +3945,27 @@
               errEl.classList.remove("hidden");
             };
             var clearErr = function () { if (errEl) errEl.classList.add("hidden"); };
+
+            var photoPrevEl = el.querySelector("#ep-photo-preview");
+            var coverPrevEl = el.querySelector("#ep-cover-preview");
+            var photoUrlInput = el.querySelector("#ep-photo-url");
+            var coverUrlInput = el.querySelector("#ep-cover-url");
+            applyAvatarEl(photoPrevEl, state.profile.name, prevPhotoUrl);
+            applyCoverEl(coverPrevEl, prevCoverUrl);
+            if (photoUrlInput) {
+              photoUrlInput.addEventListener("input", function () {
+                var val = photoUrlInput.value.trim();
+                applyAvatarEl(photoPrevEl, el.querySelector("#ep-name").value || state.profile.name, isValidCustomImageUrl(val) ? val : "");
+                clearErr();
+              });
+            }
+            if (coverUrlInput) {
+              coverUrlInput.addEventListener("input", function () {
+                var val = coverUrlInput.value.trim();
+                applyCoverEl(coverPrevEl, isValidCustomImageUrl(val) ? val : "");
+                clearErr();
+              });
+            }
 
             if (!isLocked) {
               el.querySelector("#ep-heard-grid").onclick = function (e) {
@@ -3930,9 +4093,37 @@
                 };
               }
 
+              var nextPhotoUrl = prevPhotoUrl;
+              var nextCoverUrl = prevCoverUrl;
+              if (!isPhotoLocked && photoUrlInput) {
+                var rawPhoto = photoUrlInput.value.trim();
+                if (rawPhoto && !isValidCustomImageUrl(rawPhoto)) {
+                  showErr("Please enter a valid direct https:// Profile Photo link.");
+                  return;
+                }
+                nextPhotoUrl = rawPhoto;
+              }
+              if (!isCoverLocked && coverUrlInput) {
+                var rawCover = coverUrlInput.value.trim();
+                if (rawCover && !isValidCustomImageUrl(rawCover)) {
+                  showErr("Please enter a valid direct https:// Cover Photo link.");
+                  return;
+                }
+                nextCoverUrl = rawCover;
+              }
+
               state.profile.name = cleanName;
               if (u.length >= 3) state.profile.username = u.slice(0, 30);
               state.profile.bio = cleanBio;
+              var mediaNowMs = Date.now();
+              if (!isPhotoLocked && nextPhotoUrl !== prevPhotoUrl) {
+                state.profile.photoUrl = nextPhotoUrl;
+                state.profile.photoUpdatedAtMs = mediaNowMs;
+              }
+              if (!isCoverLocked && nextCoverUrl !== prevCoverUrl) {
+                state.profile.coverUrl = nextCoverUrl;
+                state.profile.coverUpdatedAtMs = mediaNowMs;
+              }
               persistLocal();
               if (!isLocked && state.profileOnboarding) {
                 syncPromoterOnboardingToRtdb(state.profileOnboarding, cleanName, state.profile.username);
@@ -4210,10 +4401,19 @@
         if (isFinite(fromProfile) && fromProfile > 0) return Math.floor(fromProfile);
         return 0;
       }
+      function getMinFollowersToJoin() {
+        var rcc = state.rewardClaimControl;
+        if (!rcc || rcc.minFollowersToJoin === undefined || rcc.minFollowersToJoin === null || isNaN(Number(rcc.minFollowersToJoin))) return 1000;
+        return Math.max(0, Math.min(100000000, Math.floor(Number(rcc.minFollowersToJoin))));
+      }
       function resolveRewardGroup(rawFollowers) {
         var count = Math.max(0, Math.floor(Number(rawFollowers) || 0));
+        var minReq = getMinFollowersToJoin();
+        if (count < minReq) {
+          return { unlocked: false, followerCount: count, code: "", label: "", cycle: 0, rangeStart: 0, rangeEnd: Math.max(0, minReq - 1), remaining: minReq - count, minRequired: minReq };
+        }
         if (count < 1000) {
-          return { unlocked: false, followerCount: count, code: "", label: "", cycle: 0, rangeStart: 0, rangeEnd: 999, remaining: 1000 - count };
+          return { unlocked: true, followerCount: count, code: "D", label: "Group D", cycle: 1, rangeStart: minReq, rangeEnd: 999, remaining: 0, minRequired: minReq };
         }
         var k = Math.floor(count / 1000);       // 1 for 1K, 2 for 2K, 3 for 3K, 4 for 4K, 5 for 5K...
         var zeroBased = k - 1;                  // 0->D, 1->C, 2->B, 3->A, repeating infinitely
@@ -4222,7 +4422,7 @@
         var cycle = Math.floor(zeroBased / 4) + 1;
         var rangeStart = k * 1000;
         var rangeEnd = rangeStart + 999;
-        return { unlocked: true, followerCount: count, code: code, label: "Group " + code, cycle: cycle, rangeStart: rangeStart, rangeEnd: rangeEnd, remaining: 0 };
+        return { unlocked: true, followerCount: count, code: code, label: "Group " + code, cycle: cycle, rangeStart: rangeStart, rangeEnd: rangeEnd, remaining: 0, minRequired: minReq };
       }
       var REWARD_JOIN_STORAGE_KEY = "clipnest_reward_group_joined_v1";
       var rewardTickIntervalId = null;
@@ -4282,6 +4482,182 @@
           if (rewardModalOpen) renderRewardClaimModalBody();
         }, 1000);
       }
+      function getSecretRewardCandidateKeys() {
+        var uid = (state.authUser && state.authUser.uid) ? String(state.authUser.uid).trim() : "";
+        var uname = (state.profile && state.profile.username) ? String(state.profile.username).trim().replace(/^@/, "") : "";
+        var keys = [];
+        if (uid && uid.toLowerCase() !== "guest") {
+          keys.push(sanitizeRtdbKey(uid));
+        }
+        if (uname && uname.toLowerCase() !== "clipnest_user") {
+          var uk = sanitizeRtdbKey(uname);
+          if (keys.indexOf(uk) === -1) keys.push(uk);
+          var ulk = sanitizeRtdbKey(uname.toLowerCase());
+          if (keys.indexOf(ulk) === -1) keys.push(ulk);
+        }
+        return { uid: uid, uname: uname, keys: keys };
+      }
+      function renderSecretRewardCard() {
+        var box = document.getElementById("profile-secret-reward-card");
+        if (!box) return;
+        var sr = state.mySecretReward;
+        if (!sr || !sr.rewardValue) {
+          box.classList.add("hidden");
+          box.textContent = "";
+          return;
+        }
+        var info = getSecretRewardCandidateKeys();
+        var tid = String(sr.targetUserId || "").trim().replace(/^@/, "");
+        var okUid = info.uid && info.uid.toLowerCase() !== "guest" && tid === info.uid;
+        var okUser = info.uname && info.uname.toLowerCase() !== "clipnest_user" && tid.toLowerCase() === info.uname.toLowerCase();
+        if (!okUid && !okUser) {
+          box.classList.add("hidden");
+          box.textContent = "";
+          return;
+        }
+        box.textContent = "";
+        var head = document.createElement("div");
+        head.className = "secret-reward-head";
+        var badge = document.createElement("div");
+        badge.className = "secret-reward-badge";
+        badge.textContent = "🎁";
+        var meta = document.createElement("div");
+        meta.style.minWidth = "0";
+        meta.style.flex = "1";
+        var title = document.createElement("div");
+        title.className = "secret-reward-title";
+        title.textContent = "Gift Reward";
+        var sub = document.createElement("div");
+        sub.className = "secret-reward-sub";
+        var dText = "";
+        if (sr.updatedAtMs > 0) {
+          try { dText = new Date(sr.updatedAtMs).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); } catch (_) {}
+        }
+        if (sr.videoLink && dText) {
+          sub.textContent = "For your video • " + dText;
+        } else if (sr.videoLink) {
+          sub.textContent = "For your video";
+        } else if (dText) {
+          sub.textContent = "Sent to you • " + dText;
+        } else {
+          sub.textContent = "Thank you for sharing on ClipNest";
+        }
+        meta.appendChild(title);
+        meta.appendChild(sub);
+        head.appendChild(badge);
+        head.appendChild(meta);
+        box.appendChild(head);
+
+        if (sr.message) {
+          var msgEl = document.createElement("div");
+          msgEl.className = "secret-reward-msg";
+          msgEl.textContent = sr.message;
+          box.appendChild(msgEl);
+        }
+
+        if (sr.videoLink) {
+          var vRow;
+          if (isSafeHttpUrl(sr.videoLink)) {
+            vRow = document.createElement("a");
+            vRow.href = sr.videoLink.trim();
+            vRow.target = "_blank";
+            vRow.rel = "noopener noreferrer";
+          } else {
+            vRow = document.createElement("div");
+          }
+          vRow.style.display = "block";
+          vRow.style.background = "rgba(255,255,255,0.72)";
+          vRow.style.border = "1px solid rgba(245,158,11,0.35)";
+          vRow.style.borderRadius = "10px";
+          vRow.style.padding = "8px 10px";
+          vRow.style.marginBottom = "8px";
+          vRow.style.textDecoration = "none";
+          vRow.style.color = "#1F2937";
+          var vLabel = document.createElement("div");
+          vLabel.style.fontSize = "11px";
+          vLabel.style.fontWeight = "800";
+          vLabel.style.color = "#B45309";
+          vLabel.textContent = "Video";
+          var vText = document.createElement("div");
+          vText.style.fontSize = "12px";
+          vText.style.whiteSpace = "nowrap";
+          vText.style.overflow = "hidden";
+          vText.style.textOverflow = "ellipsis";
+          vText.textContent = sr.videoLink;
+          vRow.appendChild(vLabel);
+          vRow.appendChild(vText);
+          box.appendChild(vRow);
+        }
+
+        var valEl = document.createElement("div");
+        valEl.className = "secret-reward-val";
+        valEl.textContent = sr.rewardValue;
+        box.appendChild(valEl);
+
+        var actions = document.createElement("div");
+        actions.className = "secret-reward-actions";
+        var copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "secret-reward-btn";
+        copyBtn.textContent = "Copy";
+        copyBtn.onclick = function () { copyText(sr.rewardValue, "Reward copied!"); };
+        actions.appendChild(copyBtn);
+
+        if (isSafeHttpUrl(sr.rewardValue)) {
+          var openA = document.createElement("a");
+          openA.className = "secret-reward-btn primary";
+          openA.href = sr.rewardValue.trim();
+          openA.target = "_blank";
+          openA.rel = "noopener noreferrer";
+          openA.textContent = "Open";
+          actions.appendChild(openA);
+        }
+        box.appendChild(actions);
+        box.classList.remove("hidden");
+      }
+      function fetchMySecretRewardWeb(force) {
+        var info = getSecretRewardCandidateKeys();
+        if (!info.keys.length) {
+          state.mySecretReward = null;
+          state.mySecretRewardKeyChecked = "";
+          renderSecretRewardCard();
+          return;
+        }
+        var cacheKey = info.keys.join("|");
+        if (!force && state.mySecretRewardKeyChecked === cacheKey) return;
+        state.mySecretRewardKeyChecked = cacheKey;
+        var base = cfg.rtdbBase + "/clipnest/secret_rewards/";
+        var tryIdx = function (idx) {
+          if (idx >= info.keys.length) {
+            state.mySecretReward = null;
+            renderSecretRewardCard();
+            return;
+          }
+          fetchJson(base + encodeURIComponent(info.keys[idx]) + ".json").then(function (data) {
+            if (!data || typeof data !== "object" || !data.rewardValue) {
+              tryIdx(idx + 1);
+              return;
+            }
+            var tid = String(data.targetUserId || "").trim().replace(/^@/, "");
+            var okUid = info.uid && info.uid.toLowerCase() !== "guest" && tid === info.uid;
+            var okUser = info.uname && info.uname.toLowerCase() !== "clipnest_user" && tid.toLowerCase() === info.uname.toLowerCase();
+            if (okUid || okUser) {
+              state.mySecretReward = {
+                targetUserId: tid,
+                videoLink: String(data.videoLink || "").trim(),
+                rewardValue: String(data.rewardValue || "").trim(),
+                message: String(data.message || "").trim(),
+                updatedAtMs: Math.max(0, Math.floor(Number(data.updatedAtMs) || 0))
+              };
+              renderSecretRewardCard();
+            } else {
+              tryIdx(idx + 1);
+            }
+          }).catch(function () { tryIdx(idx + 1); });
+        };
+        tryIdx(0);
+      }
+
       function updateProfileRewardCountdown() {
         var btn = document.getElementById("profile-reward-countdown");
         if (!btn) return;
@@ -4356,11 +4732,12 @@
           }
           if (progWrap) progWrap.classList.add("hidden");
         } else {
+          var reqVal = (typeof res.minRequired === "number" ? res.minRequired : getMinFollowersToJoin());
           if (pill) { pill.textContent = ""; pill.className = "reward-group-pill hidden"; }
-          if (sub) sub.textContent = "Locked • " + formatInt(res.followerCount) + " / 1,000 followers";
+          if (sub) sub.textContent = "Locked • " + formatInt(res.followerCount) + " / " + formatInt(reqVal) + " followers";
           if (progWrap) progWrap.classList.remove("hidden");
-          if (progFill) progFill.style.width = Math.min(100, Math.round((res.followerCount / 1000) * 100)) + "%";
-          if (note) note.textContent = "Reach 1,000 followers to unlock your private Reward Claim group (" + formatInt(res.remaining) + " more needed).";
+          if (progFill) progFill.style.width = (reqVal <= 0 ? 100 : Math.min(100, Math.round((res.followerCount / reqVal) * 100))) + "%";
+          if (note) note.textContent = "Reach " + formatInt(reqVal) + " followers to unlock your private Reward Claim group (" + formatInt(res.remaining) + " more needed).";
         }
       }
       function renderRewardClaimModalBody() {
@@ -4486,7 +4863,7 @@
       function openRewardClaimModal() {
         var res = resolveRewardGroup(getCurrentFollowerCount());
         if (!res.unlocked) {
-          showToast("Reach 1,000 followers to unlock Reward Claim.");
+          showToast("Reach " + formatInt(getMinFollowersToJoin()) + " followers to unlock Reward Claim.");
           return;
         }
         rewardModalOpen = true;
@@ -4523,6 +4900,7 @@
       function manualRefresh() {
         document.getElementById("refresh-bar").classList.remove("hidden");
         syncAdminAndFirebase({ forcePosts: true }).then(function () {
+          fetchMySecretRewardWeb(true);
           document.getElementById("refresh-bar").classList.add("hidden");
           showToast(state.adminConnected ? "Synced with Admin Panel & servers" : "Refreshed");
         });
@@ -5250,6 +5628,9 @@
           window.firebase.auth().signOut().catch(function () {});
         }
         state.authUser = null;
+        state.mySecretReward = null;
+        state.mySecretRewardKeyChecked = "";
+        renderSecretRewardCard();
         persistLocal();
         updateSettingsUI();
         setAuthMode("signin");
@@ -5352,7 +5733,8 @@
           document.getElementById("creator-name").textContent = prof.displayName || "@" + prof.username;
           document.getElementById("creator-handle").textContent = "@" + prof.username;
           document.getElementById("creator-bio").textContent = prof.bio || "";
-          document.getElementById("creator-avatar").textContent = (prof.displayName || "C").charAt(0).toUpperCase();
+          applyAvatarEl(document.getElementById("creator-avatar"), prof.displayName || "C", prof.photoUrl || "");
+          applyCoverEl(document.getElementById("creator-cover-img"), prof.coverUrl || "");
           if (prof.monetag_meta || prof.adsterra_meta) document.getElementById("creator-verified-pill").classList.remove("hidden");
         });
       }

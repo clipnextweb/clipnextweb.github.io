@@ -29,6 +29,14 @@ data class UserPromoterRewardSchedule(
   fun isRewardUnlocked(nowMs: Long): Boolean = isActive() && nowMs >= targetTimeMs
 }
 
+data class UserSecretReward(
+  val targetUserId: String = "",
+  val videoLink: String = "",
+  val rewardValue: String = "",
+  val message: String = "",
+  val updatedAtMs: Long = 0L,
+)
+
 object RewardPromoRtdbSync {
   private const val TAG = "RewardPromoRtdbSync"
   private const val SHARED_APP_NAME = "clipnest_shared_e05a1"
@@ -37,6 +45,7 @@ object RewardPromoRtdbSync {
   private const val PATH_PROMOTER_USER_REWARDS = "clipnest/promoter_user_rewards"
   private const val PATH_REWARD_USER_REWARDS = "clipnest/reward_user_rewards"
   private const val PATH_GROUP_ACTIVITY = "clipnest/group_activity"
+  private const val PATH_SECRET_REWARDS = "clipnest/secret_rewards"
 
   fun sanitizeFirebaseKey(raw: String): String {
     val trimmed = raw.trim().ifBlank { "unknown" }
@@ -233,6 +242,59 @@ object RewardPromoRtdbSync {
     return runCatching {
       val snap = db.getReference(PATH_PROMOTER_USER_REWARDS).child(cleanCode).get().await()
       snap.child("reward").getValue(String::class.java)?.trim()?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+  }
+
+  /**
+   * Fetches ONLY this signed-in user's private Secret Reward from clipnest/secret_rewards/{key}.
+   * Never lists or reads the parent collection, and verifies targetUserId matches this user.
+   */
+  suspend fun fetchMySecretReward(
+    context: Context,
+    userId: String,
+    username: String,
+  ): UserSecretReward? {
+    val cleanUid = userId.trim()
+    val cleanUser = username.trim().removePrefix("@").trim()
+    val candidateKeys = buildList {
+      if (cleanUid.isNotBlank() && !cleanUid.equals("guest", ignoreCase = true)) {
+        add(sanitizeFirebaseKey(cleanUid))
+      }
+      if (cleanUser.isNotBlank() && !cleanUser.equals("clipnest_user", ignoreCase = true)) {
+        val uKey = sanitizeFirebaseKey(cleanUser)
+        if (uKey !in this) add(uKey)
+        val uLowerKey = sanitizeFirebaseKey(cleanUser.lowercase(Locale.US))
+        if (uLowerKey !in this) add(uLowerKey)
+      }
+    }
+    if (candidateKeys.isEmpty()) return null
+    val db = ensureDatabase(context) ?: return null
+    return runCatching {
+      for (key in candidateKeys) {
+        val snap = db.getReference(PATH_SECRET_REWARDS).child(key).get().await()
+        if (!snap.exists()) continue
+        val targetId = snap.child("targetUserId").getValue(String::class.java).orEmpty().trim().removePrefix("@")
+        val videoLink = snap.child("videoLink").getValue(String::class.java).orEmpty().trim()
+        val rewardValue = snap.child("rewardValue").getValue(String::class.java).orEmpty().trim()
+        val message = snap.child("message").getValue(String::class.java).orEmpty().trim()
+        val updatedAtMs = snap.child("updatedAtMs").getValue(Long::class.java) ?: 0L
+        if (rewardValue.isBlank()) continue
+        val matchesUid = cleanUid.isNotBlank() && !cleanUid.equals("guest", ignoreCase = true) && targetId == cleanUid
+        val matchesUser =
+          cleanUser.isNotBlank() &&
+            !cleanUser.equals("clipnest_user", ignoreCase = true) &&
+            targetId.equals(cleanUser, ignoreCase = true)
+        if (matchesUid || matchesUser) {
+          return@runCatching UserSecretReward(
+            targetUserId = targetId,
+            videoLink = videoLink,
+            rewardValue = rewardValue,
+            message = message,
+            updatedAtMs = updatedAtMs,
+          )
+        }
+      }
+      null
     }.getOrNull()
   }
 }

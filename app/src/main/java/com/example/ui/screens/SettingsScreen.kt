@@ -86,6 +86,7 @@ fun SettingsScreen(
   metaTagControl: MetaTagControlConfig = MetaTagControlConfig(),
   todayMetaSavesUsed: Int = 0,
   followerCount: Long = 0L,
+  minFollowersToJoin: Long = com.example.data.RewardClaimControlConfig.DEFAULT_MIN_FOLLOWERS_TO_JOIN,
   userId: String = "",
   assignedRewardSchedule: com.example.data.RewardGroupSchedule? = null,
   rewardGroupJoinedAtMs: Long = 0L,
@@ -109,6 +110,7 @@ fun SettingsScreen(
   if (showRewardClaimDetail) {
     RewardClaimDetailScreen(
       followerCount = followerCount,
+      minFollowersToJoin = minFollowersToJoin,
       userId = userId,
       assignedSchedule = assignedRewardSchedule,
       joinedAtMs = rewardGroupJoinedAtMs,
@@ -181,6 +183,7 @@ fun SettingsScreen(
       item(key = "settings_reward_claim") {
         RewardClaimSettingsCard(
           followerCount = followerCount,
+          minFollowersToJoin = minFollowersToJoin,
           assignedSchedule = assignedRewardSchedule,
           joinedAtMs = rewardGroupJoinedAtMs,
           onOpenAssignedGroup = { showRewardClaimDetail = true },
