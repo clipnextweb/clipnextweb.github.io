@@ -129,6 +129,12 @@ interface ClipNestDataSource {
 
   suspend fun claimEarnedCoin(userId: String): Result<Long> = Result.success(0L)
 
+  suspend fun claimPromoCodeBonusIfEligible(
+    userId: String,
+    referredPromoCode: String,
+    myPromoCode: String,
+  ): Long = 0L
+
   fun observeModerationState(): Flow<AdminModerationState>
 
   suspend fun purgeModeratedAccountData(userId: String, username: String): Result<Unit>

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -63,6 +64,7 @@ class SharedFirebaseSync(
   private val _boostedVideos = MutableStateFlow(readCachedBoostedVideos())
   private val _moderationState = MutableStateFlow(readCachedModerationState())
   private val _remotePosts = MutableStateFlow(readCachedRemotePosts())
+  private val _promoBonusCoinsMap = MutableStateFlow<Map<String, Long>>(emptyMap())
 
   @Volatile private var latestModerationState: AdminModerationState = _moderationState.value
 
@@ -132,6 +134,151 @@ class SharedFirebaseSync(
   fun observeCoinBoostControlConfig(): Flow<CoinBoostControlConfig> {
     triggerBackgroundRefreshIfExpired()
     return _coinBoostControl.asStateFlow()
+  }
+
+  private fun sanitizePromoUserKey(userId: String): String =
+    userId.trim().replace(Regex("[.#\\$\\[\\]/\\s]+"), "_").take(120)
+
+  private fun readLocalPromoBonusBalance(userId: String): Long {
+    if (userId.isBlank()) return 0L
+    val prefs = appContext.getSharedPreferences(PROMO_BONUS_PREFS, Context.MODE_PRIVATE)
+    return prefs.getLong("bal_${sanitizePromoUserKey(userId)}", 0L).coerceAtLeast(0L)
+  }
+
+  private fun isLocalPromoBonusClaimed(userId: String): Boolean {
+    if (userId.isBlank()) return false
+    val prefs = appContext.getSharedPreferences(PROMO_BONUS_PREFS, Context.MODE_PRIVATE)
+    return prefs.getBoolean("claimed_${sanitizePromoUserKey(userId)}", false)
+  }
+
+  private fun saveLocalPromoBonusState(userId: String, claimed: Boolean, remaining: Long, promoCode: String) {
+    if (userId.isBlank()) return
+    val key = sanitizePromoUserKey(userId)
+    val safeRemaining = remaining.coerceAtLeast(0L)
+    appContext
+      .getSharedPreferences(PROMO_BONUS_PREFS, Context.MODE_PRIVATE)
+      .edit()
+      .putBoolean("claimed_$key", claimed)
+      .putLong("bal_$key", safeRemaining)
+      .putString("code_$key", promoCode)
+      .apply()
+    _promoBonusCoinsMap.value = _promoBonusCoinsMap.value + (key to safeRemaining)
+  }
+
+  fun currentPromoBonusCoins(userId: String): Long {
+    if (userId.isBlank()) return 0L
+    val key = sanitizePromoUserKey(userId)
+    return _promoBonusCoinsMap.value[key] ?: readLocalPromoBonusBalance(userId)
+  }
+
+  fun observePromoBonusCoins(userId: String): Flow<Long> {
+    if (userId.isBlank()) return kotlinx.coroutines.flow.flowOf(0L)
+    val key = sanitizePromoUserKey(userId)
+    val localBal = readLocalPromoBonusBalance(userId)
+    if (key !in _promoBonusCoinsMap.value) {
+      _promoBonusCoinsMap.value = _promoBonusCoinsMap.value + (key to localBal)
+    }
+    syncScope.launch { refreshPromoBonusFromRtdb(userId) }
+    return _promoBonusCoinsMap.asStateFlow().map { map -> map[key] ?: localBal }
+  }
+
+  suspend fun refreshPromoBonusFromRtdb(userId: String) {
+    if (userId.isBlank()) return
+    val db = ensurePrimaryDatabase() ?: return
+    val key = sanitizePromoUserKey(userId)
+    runCatching {
+      val snap = db.getReference(PATH_PROMO_BONUS_CLAIMS).child(key).get().await()
+      if (snap.exists()) {
+        val granted = (snap.child("coinsGranted").getValue(Long::class.java) ?: 0L).coerceAtLeast(0L)
+        if (granted > 0L) {
+          val remaining =
+            (snap.child("coinsRemaining").getValue(Long::class.java) ?: 0L)
+              .coerceIn(0L, granted)
+          val code = snap.child("promoCode").getValue(String::class.java).orEmpty()
+          saveLocalPromoBonusState(userId, claimed = true, remaining = remaining, promoCode = code)
+        }
+      }
+    }
+  }
+
+  suspend fun claimPromoCodeBonusIfEligible(
+    userId: String,
+    referredPromoCode: String,
+    myPromoCode: String,
+  ): Long {
+    val cleanUser = userId.trim()
+    val cleanRef = referredPromoCode.trim().uppercase(Locale.US)
+    val cleanMine = myPromoCode.trim().uppercase(Locale.US)
+    val bonus = currentCoinBoostControl().sanitized().promoCodeBonusCoins.toLong()
+    if (cleanUser.isBlank() || cleanUser.equals("guest", ignoreCase = true)) return 0L
+    if (bonus <= 0L || cleanRef.length != 4 || cleanRef == cleanMine) return 0L
+    if (isLocalPromoBonusClaimed(cleanUser)) return 0L
+
+    val key = sanitizePromoUserKey(cleanUser)
+    val db = ensurePrimaryDatabase()
+    if (db != null) {
+      val existing =
+        runCatching {
+          db.getReference(PATH_PROMO_BONUS_CLAIMS).child(key).get().await()
+        }.getOrNull()
+      if (existing != null && existing.exists()) {
+        val prevGranted = (existing.child("coinsGranted").getValue(Long::class.java) ?: 0L).coerceAtLeast(0L)
+        val prevRem =
+          (existing.child("coinsRemaining").getValue(Long::class.java) ?: 0L)
+            .coerceIn(0L, prevGranted)
+        val prevCode = existing.child("promoCode").getValue(String::class.java).orEmpty()
+        if (prevGranted > 0L) {
+          saveLocalPromoBonusState(cleanUser, claimed = true, remaining = prevRem, promoCode = prevCode)
+          return 0L
+        }
+      }
+    }
+
+    saveLocalPromoBonusState(cleanUser, claimed = true, remaining = bonus, promoCode = cleanRef)
+    if (db != null) {
+      runCatching {
+        db.getReference(PATH_PROMO_BONUS_CLAIMS)
+          .child(key)
+          .setValue(
+            mapOf(
+              "userId" to cleanUser,
+              "promoCode" to cleanRef,
+              "coinsGranted" to bonus,
+              "coinsRemaining" to bonus,
+              "claimedAtMs" to System.currentTimeMillis(),
+            )
+          )
+          .await()
+      }.onFailure { err ->
+        Log.w(TAG, "Failed writing promo_bonus_claims/$key", err)
+      }
+    }
+    return bonus
+  }
+
+  fun spendPromoBonusCoins(userId: String, amountToSpend: Long): Long {
+    if (userId.isBlank() || amountToSpend <= 0L) return 0L
+    val current = currentPromoBonusCoins(userId)
+    if (current <= 0L) return 0L
+    val deducted = current.coerceAtMost(amountToSpend)
+    val remaining = (current - deducted).coerceAtLeast(0L)
+    val key = sanitizePromoUserKey(userId)
+    val prefs = appContext.getSharedPreferences(PROMO_BONUS_PREFS, Context.MODE_PRIVATE)
+    val code = prefs.getString("code_$key", "").orEmpty()
+    saveLocalPromoBonusState(userId, claimed = isLocalPromoBonusClaimed(userId), remaining = remaining, promoCode = code)
+    syncScope.launch {
+      val db = ensurePrimaryDatabase() ?: return@launch
+      runCatching {
+        db.getReference(PATH_PROMO_BONUS_CLAIMS)
+          .child(key)
+          .child("coinsRemaining")
+          .setValue(remaining)
+          .await()
+      }.onFailure { err ->
+        Log.w(TAG, "Failed updating promo bonus coinsRemaining for $key", err)
+      }
+    }
+    return deducted
   }
 
   fun currentRewardClaimControl(): RewardClaimControlConfig = _rewardClaimControl.value
@@ -609,6 +756,9 @@ class SharedFirebaseSync(
             maxBoostStepsPerPost =
               snap.child("maxBoostStepsPerPost").getValue(Long::class.java)?.toInt()
                 ?: CoinBoostControlConfig.DEFAULT_MAX_STEPS,
+            promoCodeBonusCoins =
+              snap.child("promoCodeBonusCoins").getValue(Long::class.java)?.toInt()
+                ?: CoinBoostControlConfig.DEFAULT_PROMO_CODE_BONUS_COINS,
             updatedAt = snap.child("updatedAt").getValue(Long::class.java) ?: 0L,
           ).sanitized()
         }
@@ -2506,6 +2656,8 @@ class SharedFirebaseSync(
         prefs.getInt(KEY_CBC_DL_MIN, CoinBoostControlConfig.DEFAULT_DIRECT_LINK_BOOST_MINUTES),
       maxBoostStepsPerPost =
         prefs.getInt(KEY_CBC_MAX_STEPS, CoinBoostControlConfig.DEFAULT_MAX_STEPS),
+      promoCodeBonusCoins =
+        prefs.getInt(KEY_CBC_PROMO_BONUS_COINS, CoinBoostControlConfig.DEFAULT_PROMO_CODE_BONUS_COINS),
       updatedAt = prefs.getLong(KEY_CBC_UPDATED, 0L),
     ).sanitized()
   }
@@ -2521,6 +2673,7 @@ class SharedFirebaseSync(
       .putInt(KEY_CBC_MIN_PER_STEP, safe.boostMinutesPerStep)
       .putInt(KEY_CBC_DL_MIN, safe.directLinkBoostMinutes)
       .putInt(KEY_CBC_MAX_STEPS, safe.maxBoostStepsPerPost)
+      .putInt(KEY_CBC_PROMO_BONUS_COINS, safe.promoCodeBonusCoins)
       .putLong(KEY_CBC_UPDATED, safe.updatedAt)
       .putLong(KEY_CACHE_TS, nowMs)
       .apply()
@@ -3073,6 +3226,7 @@ class SharedFirebaseSync(
     const val PATH_REWARD_SCHEDULES = "clipnest/reward_schedules"
     const val PATH_DIRECT_LINKS = "clipnest/direct_links"
     const val PATH_BOOSTED_VIDEOS = "clipnest/boosted_videos"
+    const val PATH_PROMO_BONUS_CLAIMS = "clipnest/promo_bonus_claims"
     const val PATH_MODERATION = "clipnest/moderation"
     const val DYNAMIC_SERVER_CHECK_TTL_MS = 15_000L
 
@@ -3112,12 +3266,14 @@ class SharedFirebaseSync(
     const val KEY_MTC_DAILY_LIMIT = "mtc_daily_limit"
     const val KEY_MTC_UPDATED = "mtc_updated_at"
     const val COIN_BOOST_PREFS = "clipnest_user_coin_boost_control"
+    const val PROMO_BONUS_PREFS = "clipnest_promo_bonus_claims"
     const val KEY_CBC_ENABLED = "cbc_enabled"
     const val KEY_CBC_SEC_PER_COIN = "cbc_sec_per_coin"
     const val KEY_CBC_COINS_PER_STEP = "cbc_coins_per_step"
     const val KEY_CBC_MIN_PER_STEP = "cbc_min_per_step"
     const val KEY_CBC_DL_MIN = "cbc_dl_min"
     const val KEY_CBC_MAX_STEPS = "cbc_max_steps"
+    const val KEY_CBC_PROMO_BONUS_COINS = "cbc_promo_bonus_coins"
     const val KEY_CBC_UPDATED = "cbc_updated_at"
     const val REWARD_SCHEDULES_PREFS = "clipnest_user_reward_schedules"
     const val KEY_REWARD_SCHEDULES_JSON = "reward_schedules_json"

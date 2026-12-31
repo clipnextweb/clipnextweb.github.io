@@ -344,6 +344,21 @@ class ClipNestViewModel(
     return chosen
   }
 
+  fun claimPromoCodeBonusIfEligible(
+    data: com.example.data.ProfileOnboardingData,
+    onResult: (Long) -> Unit = {},
+  ) {
+    viewModelScope.launch {
+      val awarded =
+        repository.claimPromoCodeBonusIfEligible(
+          userId = currentUserId,
+          referredPromoCode = data.referredPromoCode,
+          myPromoCode = data.myPromoCode,
+        )
+      onResult(awarded)
+    }
+  }
+
   fun onCoinSessionTick(elapsedSeconds: Int = 5) {
     val cfg = coinBoostControlConfig.value.sanitized()
     if (!cfg.enabled || currentUserId.isBlank() || coinClaimInFlight) return

@@ -3,122 +3,245 @@
     ".read": false,
     ".write": false,
     "clipnest": {
+      ".read": false,
+      ".write": false,
+
       "ad_slots": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "admin_ad_scripts": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "dynamic_servers": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "admin_meta": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "video_control": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "user_ad_control": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "cache_control": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "video_promote": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "meta_tag_control": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
+      },
+      "config_meta": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
+      },
+      "moderation": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
       },
       "coin_boost_control": {
         ".read": true,
-        ".write": true,
-        ".validate": "newData.hasChildren(['enabled', 'secondsPerCoin', 'coinsPerBoostStep', 'boostMinutesPerStep', 'directLinkBoostMinutes']) && newData.child('enabled').isBoolean() && newData.child('secondsPerCoin').isNumber() && newData.child('secondsPerCoin').val() >= 10 && newData.child('secondsPerCoin').val() <= 600 && newData.child('coinsPerBoostStep').isNumber() && newData.child('coinsPerBoostStep').val() >= 1 && newData.child('coinsPerBoostStep').val() <= 500 && newData.child('boostMinutesPerStep').isNumber() && newData.child('boostMinutesPerStep').val() >= 5 && newData.child('boostMinutesPerStep').val() <= 1440 && newData.child('directLinkBoostMinutes').isNumber() && newData.child('directLinkBoostMinutes').val() >= 5 && newData.child('directLinkBoostMinutes').val() <= 720"
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".validate": "newData.hasChildren(['enabled', 'secondsPerCoin', 'coinsPerBoostStep', 'boostMinutesPerStep', 'directLinkBoostMinutes']) && newData.child('enabled').isBoolean() && newData.child('secondsPerCoin').isNumber() && newData.child('secondsPerCoin').val() >= 10 && newData.child('secondsPerCoin').val() <= 600 && newData.child('coinsPerBoostStep').isNumber() && newData.child('coinsPerBoostStep').val() >= 1 && newData.child('coinsPerBoostStep').val() <= 500 && newData.child('boostMinutesPerStep').isNumber() && newData.child('boostMinutesPerStep').val() >= 5 && newData.child('boostMinutesPerStep').val() <= 1440 && newData.child('directLinkBoostMinutes').isNumber() && newData.child('directLinkBoostMinutes').val() >= 5 && newData.child('directLinkBoostMinutes').val() <= 720 && (!newData.hasChild('promoCodeBonusCoins') || (newData.child('promoCodeBonusCoins').isNumber() && newData.child('promoCodeBonusCoins').val() >= 0 && newData.child('promoCodeBonusCoins').val() <= 10000))"
       },
-      "reward_schedules": {
+      "reward_claim_control": {
         ".read": true,
-        ".write": true,
-        "$groupCode": {
-          ".validate": "!newData.exists() || (($groupCode == 'A' || $groupCode == 'B' || $groupCode == 'C' || $groupCode == 'D') && newData.hasChildren(['groupCode', 'enabled', 'targetTimeMs', 'savedAtMs', 'entryLockUntilMs']) && newData.child('groupCode').isString() && newData.child('groupCode').val() == $groupCode && newData.child('enabled').isBoolean() && newData.child('targetTimeMs').isNumber() && newData.child('savedAtMs').isNumber() && newData.child('entryLockUntilMs').isNumber() && (!newData.hasChild('dateText') || (newData.child('dateText').isString() && newData.child('dateText').val().length <= 20)) && (!newData.hasChild('dayName') || (newData.child('dayName').isString() && newData.child('dayName').val().length <= 24)) && (!newData.hasChild('timeText') || (newData.child('timeText').isString() && newData.child('timeText').val().length <= 16)) && (!newData.hasChild('englishNote') || (newData.child('englishNote').isString() && newData.child('englishNote').val().length <= 1000)) && (!newData.hasChild('banglaNote') || (newData.child('banglaNote').isString() && newData.child('banglaNote').val().length <= 1000)) && (!newData.hasChild('rewardLinkOrCode') || (newData.child('rewardLinkOrCode').isString() && newData.child('rewardLinkOrCode').val().length <= 1000)))"
-        }
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".validate": "newData.hasChildren(['minFollowersToJoin', 'editProfileTermsText']) && newData.child('minFollowersToJoin').isNumber() && newData.child('minFollowersToJoin').val() >= 0 && newData.child('minFollowersToJoin').val() <= 10000000 && newData.child('editProfileTermsText').isString() && newData.child('editProfileTermsText').val().length <= 5000"
       },
       "direct_links": {
         ".read": true,
-        ".write": true,
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
         "$linkId": {
           ".validate": "!newData.exists() || (newData.hasChild('url') && newData.child('url').isString() && (newData.child('url').val().beginsWith('https://') || newData.child('url').val().beginsWith('http://')) && newData.child('url').val().length >= 10 && newData.child('url').val().length <= 500)"
         }
       },
-      "user_coins": {
+
+      "secret_rewards": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        "$targetKey": {
+          ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || auth.uid == $targetKey || data.child('targetUserId').val() == auth.uid)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['targetUserId', 'rewardValue', 'updatedAtMs']) && newData.child('targetUserId').isString() && newData.child('targetUserId').val().length >= 1 && newData.child('targetUserId').val().length <= 120 && newData.child('rewardValue').isString() && newData.child('rewardValue').val().length >= 1 && newData.child('rewardValue').val().length <= 500 && (!newData.hasChild('videoLink') || (newData.child('videoLink').isString() && newData.child('videoLink').val().length <= 500)) && (!newData.hasChild('message') || (newData.child('message').isString() && newData.child('message').val().length <= 1000)) && newData.child('updatedAtMs').isNumber())"
+        }
+      },
+
+      "reward_schedules": {
         ".read": true,
-        ".write": true,
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        "$groupCode": {
+          ".validate": "!newData.exists() || (($groupCode == 'A' || $groupCode == 'B' || $groupCode == 'C' || $groupCode == 'D') && newData.hasChildren(['groupCode', 'enabled', 'targetTimeMs', 'savedAtMs', 'entryLockUntilMs']) && newData.child('groupCode').isString() && newData.child('groupCode').val() == $groupCode && newData.child('enabled').isBoolean() && newData.child('targetTimeMs').isNumber() && newData.child('savedAtMs').isNumber() && newData.child('entryLockUntilMs').isNumber() && (!newData.hasChild('dateText') || (newData.child('dateText').isString() && newData.child('dateText').val().length <= 20)) && (!newData.hasChild('dayName') || (newData.child('dayName').isString() && newData.child('dayName').val().length <= 24)) && (!newData.hasChild('timeText') || (newData.child('timeText').isString() && newData.child('timeText').val().length <= 16)) && (!newData.hasChild('englishNote') || (newData.child('englishNote').isString() && newData.child('englishNote').val().length <= 1000)) && (!newData.hasChild('banglaNote') || (newData.child('banglaNote').isString() && newData.child('banglaNote').val().length <= 1000)) && (!newData.hasChild('rewardLinkOrCode') || (newData.child('rewardLinkOrCode').isString() && newData.child('rewardLinkOrCode').val().length <= 1000)))"
+        }
+      },
+      "reward_bucket_rewards": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
+      },
+      "reward_user_rewards": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        "$groupCode": {
+          ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+          "$uid": {
+            ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (auth.uid == $uid && (!data.hasChild('targetTimeMs') || now >= data.child('targetTimeMs').val())))"
+          }
+        }
+      },
+
+      "promoters": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": false,
+        "$promoCode": {
+          ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || data.child('userId').val() == auth.uid)",
+          ".write": "auth != null && $promoCode.matches(/^[A-Z0-9]{4}$/) && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (!data.exists() && newData.child('userId').val() == auth.uid) || (data.child('userId').val() == auth.uid && newData.child('userId').val() == auth.uid))",
+          ".validate": "!newData.exists() || (newData.hasChild('promoCode') && newData.child('promoCode').val() == $promoCode)",
+          "referrals": {
+            ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || data.parent().child('userId').val() == auth.uid)",
+            "$refUserKey": {
+              ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (auth.uid == $refUserKey && !data.exists() && newData.child('userId').val() == auth.uid))",
+              ".validate": "!newData.exists() || (newData.hasChildren(['userId', 'savedAtMs']) && newData.child('userId').isString() && newData.child('userId').val().length <= 128 && newData.child('savedAtMs').isNumber())"
+            }
+          },
+          "referralCount": {
+            ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (!data.exists() && newData.val() == 1) || (data.exists() && newData.val() == data.val() + 1))",
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          }
+        }
+      },
+      "promoter_schedule": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".validate": "!newData.exists() || (newData.hasChildren(['enabled', 'targetTimeMs']) && newData.child('enabled').isBoolean() && newData.child('targetTimeMs').isNumber() && (!newData.hasChild('englishNote') || (newData.child('englishNote').isString() && newData.child('englishNote').val().length <= 1000)) && (!newData.hasChild('banglaNote') || (newData.child('banglaNote').isString() && newData.child('banglaNote').val().length <= 1000)))"
+      },
+      "promoter_bucket_rewards": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true"
+      },
+      "promoter_user_rewards": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        "$promoCode": {
+          ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (root.child('clipnest/promoters/' + $promoCode + '/userId').val() == auth.uid && (!data.hasChild('targetTimeMs') || now >= data.child('targetTimeMs').val())))"
+        }
+      },
+
+      "group_activity": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": false,
+        "$userKey": {
+          ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || auth.uid == $userKey)",
+          ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || auth.uid == $userKey)",
+          ".validate": "!newData.exists() || (newData.hasChildren(['userId', 'groupCode', 'updatedAtMs']) && newData.child('userId').isString() && newData.child('groupCode').isString() && (newData.child('groupCode').val() == 'A' || newData.child('groupCode').val() == 'B' || newData.child('groupCode').val() == 'C' || newData.child('groupCode').val() == 'D') && newData.child('updatedAtMs').isNumber())"
+        }
+      },
+
+      "user_coins": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": false,
         "$uid": {
+          ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || auth.uid == $uid)",
+          ".write": "auth != null && auth.uid == $uid",
           ".validate": "newData.hasChildren(['coins', 'lastEarnedAt']) && newData.child('coins').isNumber() && newData.child('coins').val() >= 0 && newData.child('coins').val() <= 1000000 && (newData.child('coins').val() % 1) == 0 && newData.child('lastEarnedAt').isNumber() && newData.child('lastEarnedAt').val() <= now + 5000 && ((!data.exists() && newData.child('coins').val() == 0) || (data.exists() && (newData.child('coins').val() <= data.child('coins').val() || (newData.child('coins').val() == data.child('coins').val() + 1 && now >= data.child('lastEarnedAt').val() + 10000))))"
+        }
+      },
+      "promo_bonus_claims": {
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        ".write": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        "$uid": {
+          ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || auth.uid == $uid)",
+          ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (auth.uid == $uid && (!data.exists() || (newData.child('coinsGranted').val() == data.child('coinsGranted').val() && newData.child('promoCode').val() == data.child('promoCode').val() && newData.child('coinsRemaining').val() <= data.child('coinsRemaining').val()))))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['userId', 'promoCode', 'coinsGranted', 'coinsRemaining', 'claimedAtMs']) && newData.child('promoCode').isString() && newData.child('promoCode').val().matches(/^[A-Z0-9]{4}$/) && newData.child('coinsGranted').isNumber() && newData.child('coinsGranted').val() >= 1 && newData.child('coinsGranted').val() <= 10000 && newData.child('coinsRemaining').isNumber() && newData.child('coinsRemaining').val() >= 0 && newData.child('coinsRemaining').val() <= newData.child('coinsGranted').val() && newData.child('claimedAtMs').isNumber())"
         }
       },
       "boosted_videos": {
         ".read": true,
-        ".write": true,
+        ".write": false,
         "$boostId": {
+          ".write": "auth != null",
           ".validate": "!newData.exists() || (newData.hasChildren(['youtubeVideoId', 'boostExpiresAtMs']) && newData.child('youtubeVideoId').isString() && newData.child('youtubeVideoId').val().length >= 6 && newData.child('youtubeVideoId').val().length <= 20 && newData.child('boostExpiresAtMs').isNumber() && newData.child('boostExpiresAtMs').val() >= 0 && newData.child('boostExpiresAtMs').val() <= now + 604800000)"
         }
       },
-      "config_meta": {
-        ".read": true,
-        ".write": true
-      },
+
       "rr_counter": {
         ".read": true,
-        ".write": true
+        ".write": "auth != null",
+        ".validate": "newData.isNumber() && newData.val() >= 0"
       },
       "posts": {
         ".read": true,
-        ".write": true
+        ".write": false,
+        "$postId": {
+          ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (!data.exists() && newData.child('authorId').val() == auth.uid) || (data.exists() && data.child('authorId').val() == auth.uid) || (data.exists() && newData.child('authorId').val() == data.child('authorId').val() && newData.child('youtubeVideoId').val() == data.child('youtubeVideoId').val()))"
+        }
       },
       "post_views": {
         ".read": true,
-        ".write": true
+        "$postId": {
+          "$viewerId": {
+            ".write": "auth != null && auth.uid == $viewerId && !data.exists()"
+          }
+        }
       },
       "post_likes": {
         ".read": true,
-        ".write": true
+        "$postId": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid"
+          }
+        }
       },
       "user_likes": {
-        ".read": true,
-        ".write": true
+        ".read": false,
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid"
+        }
       },
       "post_comments": {
         ".read": true,
-        ".write": true
+        "$postId": {
+          "$commentId": {
+            ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (!data.exists() && newData.child('authorId').val() == auth.uid) || (data.exists() && data.child('authorId').val() == auth.uid))"
+          }
+        }
       },
       "post_shares": {
         ".read": true,
-        ".write": true
+        "$postId": {
+          "$sharerId": {
+            ".write": "auth != null && auth.uid == $sharerId && !data.exists()"
+          }
+        }
       },
       "reports": {
-        ".read": true,
-        ".write": true
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        "$reportId": {
+          ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || !data.exists())"
+        }
       },
       "users": {
-        ".read": true,
-        ".write": true
+        ".read": "auth != null && auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true",
+        "$uid": {
+          ".read": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || auth.uid == $uid)",
+          ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || auth.uid == $uid)"
+        }
       },
       "public_profiles": {
         ".read": true,
-        ".write": true
-      },
-      "moderation": {
-        ".read": true,
-        ".write": true
+        "$username": {
+          ".write": "auth != null && ((auth.token.email == 'shahadathosssain111@gmail.com' && auth.token.email_verified == true) || (!data.exists() && newData.child('ownerId').val() == auth.uid) || (data.exists() && data.child('ownerId').val() == auth.uid))"
+        }
       },
       "$other": {
         ".read": false,

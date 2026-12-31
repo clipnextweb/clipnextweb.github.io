@@ -1341,6 +1341,7 @@ fun EditProfileDialog(
   initialPhotoUrl: String? = null,
   initialCoverUrl: String? = null,
   termsText: String = com.example.data.ProfileOnboardingDefaults.TERMS_TEXT_BN,
+  promoCodeBonusCoins: Int = com.example.data.CoinBoostControlConfig.DEFAULT_PROMO_CODE_BONUS_COINS,
   onOnboardingSaved: (com.example.data.ProfileOnboardingData) -> Unit = {},
   onDismiss: () -> Unit,
   onSave: (
@@ -1657,6 +1658,7 @@ fun EditProfileDialog(
           draft = onboardingDraft,
           isLocked = isOnboardingLocked,
           termsText = termsText,
+          promoCodeBonusCoins = promoCodeBonusCoins,
           onDraftChange = {
             onboardingDraft = it
             errorText = null

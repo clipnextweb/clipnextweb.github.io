@@ -8,6 +8,16 @@
   <meta property="og:description" content="Discover trending short reels and videos, earn coins while watching, and share your favorite clips.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://clipnextweb.github.io/">
+  <meta name="theme-color" content="#1877f2">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ClipNest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <meta property="og:image" content="https://clipnextweb.github.io/icon-512.png">
   <script>
     (function () {
       "use strict";
@@ -387,9 +397,42 @@
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
       border: 1px solid rgba(255, 255, 255, 0.22);
       z-index: 45;
-      transition: bottom 0.2s ease;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: bottom 0.2s ease, transform 0.14s ease, box-shadow 0.14s ease;
     }
-    .shared-player-host.mode-mini.bars-hidden { bottom: calc(14px + env(safe-area-inset-bottom, 0)); }
+    .shared-player-host.mode-mini.custom-pos {
+      right: auto;
+      bottom: auto;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .shared-player-host.mode-mini.dragging {
+      cursor: grabbing;
+      transform: scale(1.04);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62);
+      border-color: rgba(255, 255, 255, 0.55);
+      transition: none;
+    }
+    .shared-player-host.mode-mini.bars-hidden:not(.custom-pos) { bottom: calc(14px + env(safe-area-inset-bottom, 0)); }
+    .shared-player-host.mode-full {
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: 0;
+      box-shadow: none;
+      transform: none;
+      z-index: 90;
+      background: #000;
+      overflow: hidden;
+    }
     .shared-player-host iframe {
       position: absolute;
       top: 0;
@@ -403,8 +446,23 @@
     .shared-player-host.mode-watch iframe {
       width: 100%;
       height: 100%;
-      transform: none;
+      transform: scale(var(--watch-zoom, 1));
+      transform-origin: center center;
+      transition: transform 0.22s ease;
       pointer-events: auto;
+    }
+    .shared-player-host.mode-full iframe {
+      top: 50%;
+      left: 50%;
+      width: var(--fs-iframe-w, 100%);
+      height: var(--fs-iframe-h, 100%);
+      transform: translate(-50%, -50%) scale(var(--fs-zoom, 1));
+      transform-origin: center center;
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      pointer-events: auto;
+    }
+    .shared-player-host.mode-full.pinching iframe {
+      transition: none;
     }
     .shared-player-host.mode-mini iframe {
       width: 360px;
@@ -413,10 +471,22 @@
       transform-origin: top left;
       pointer-events: none;
     }
-    .shared-player-host.mode-watch .mini-only { display: none; }
-    .mini-player-tap { position: absolute; inset: 0; cursor: pointer; z-index: 3; }
+    .shared-player-host:not(.mode-mini) .mini-only { display: none; }
+    .shared-player-host:not(.mode-full) .fs-only { display: none; }
+    .mini-player-tap {
+      position: absolute; inset: 0; cursor: grab; z-index: 3;
+      touch-action: none; -webkit-user-select: none; user-select: none;
+    }
+    .shared-player-host.mode-mini.dragging .mini-player-tap { cursor: grabbing; }
+    .mini-drag-handle {
+      position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+      width: 32px; height: 4px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.62);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      z-index: 4; pointer-events: none;
+    }
     .mini-ctrl-btn {
-      position: absolute; top: 7px; z-index: 4;
+      position: absolute; top: 7px; z-index: 5;
       width: 32px; height: 32px; border-radius: 50%; border: 0;
       background: rgba(0, 0, 0, 0.72); color: #fff;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -424,6 +494,72 @@
     .mini-ctrl-btn svg { width: 16px; height: 16px; }
     .mini-ctrl-btn.pause { left: 7px; }
     .mini-ctrl-btn.close { right: 7px; }
+
+    /* ClipNest Fullscreen Overlay & Zoom-to-Fill Controls */
+    .fs-top-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      padding: calc(10px + env(safe-area-inset-top, 0)) max(12px, env(safe-area-inset-right, 0)) 14px max(12px, env(safe-area-inset-left, 0));
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0) 100%);
+      z-index: 8;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .fs-top-bar > * { pointer-events: auto; }
+    .fs-top-bar.fs-ui-faded { opacity: 0.28; }
+    .fs-title {
+      color: #fff; font-size: 13.5px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.9);
+      flex: 1; min-width: 0;
+    }
+    .fs-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .fs-pill-btn {
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+    .fs-pill-btn.active {
+      background: rgba(24, 119, 242, 0.88);
+      border-color: rgba(255,255,255,0.65);
+    }
+    .fs-pinch-zone {
+      position: absolute; z-index: 6; touch-action: none; background: transparent;
+    }
+    .fs-pinch-left { top: 56px; bottom: 52px; left: 0; width: 14%; max-width: 96px; }
+    .fs-pinch-right { top: 56px; bottom: 52px; right: 0; width: 14%; max-width: 96px; }
+    .fs-pinch-top { top: 0; left: 14%; right: 14%; height: 14%; max-height: 76px; pointer-events: none; }
+    .fs-zoom-toast {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      z-index: 9;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: opacity 0.2s ease;
+    }
+    .fs-zoom-toast.hidden { opacity: 0; display: none; }
+
 
     /* Profile / Creator / Settings */
     .profile-cover-box { position: relative; height: 186px; }
@@ -1433,13 +1569,30 @@
   <!-- Single Persistent Shared Video Player (Direct child of body so app-shell never clips or disturbs iframe compositing!) -->
   <div class="shared-player-host mode-mini hidden" id="shared-player-host" aria-label="Video player">
     <img class="shared-player-poster" id="shared-player-poster" alt="">
-    <div class="mini-player-tap mini-only" id="mini-expand-tap" title="Tap to expand"></div>
+    <div class="mini-drag-handle mini-only" aria-hidden="true"></div>
+    <div class="mini-player-tap mini-only" id="mini-expand-tap" title="Tap to expand or drag anywhere"></div>
     <button class="mini-ctrl-btn pause mini-only" id="mini-pause-btn" type="button" aria-label="Pause or play">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
     </button>
     <button class="mini-ctrl-btn close mini-only" id="mini-close-btn" type="button" aria-label="Close mini player">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
+    <div class="fs-pinch-zone fs-pinch-left fs-only" id="fs-pinch-left" aria-hidden="true"></div>
+    <div class="fs-pinch-zone fs-pinch-right fs-only" id="fs-pinch-right" aria-hidden="true"></div>
+    <div class="fs-top-bar fs-only" id="fs-top-bar">
+      <div class="fs-title" id="fs-video-title">Video</div>
+      <div class="fs-actions">
+        <button class="fs-pill-btn" id="fs-zoom-btn" type="button" aria-label="Zoom to fill screen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          <span id="fs-zoom-label">Fill</span>
+        </button>
+        <button class="fs-pill-btn" id="fs-exit-btn" type="button" aria-label="Exit fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15"><path d="M9 3v6H3M15 21v-6h6M21 3l-6 6M3 21l6-6"/></svg>
+          <span>Exit</span>
+        </button>
+      </div>
+    </div>
+    <div class="fs-zoom-toast fs-only hidden" id="fs-zoom-toast"></div>
   </div>
 
   <!-- Watch Screen Overlay -->
@@ -1448,7 +1601,11 @@
       <div class="watch-player-sticky">
         <div class="watch-top-controls">
           <button class="watch-pill-btn" id="watch-minimize-btn" type="button">▾ Mini Player</button>
-          <span style="font-size:12px;opacity:0.85;" id="watch-type-label">Video</span>
+          <span style="font-size:12px;opacity:0.85;flex:1;text-align:center;" id="watch-type-label">Video</span>
+          <button class="watch-pill-btn" id="watch-fs-btn" type="button" aria-label="Fullscreen with zoom">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="14" height="14"><path d="M15 3h6v6M9 21H3v-6M3 9V3h6M21 15v6h-6"/></svg>
+            <span>Full</span>
+          </button>
           <button class="watch-pill-btn" id="watch-yt-link-btn" type="button">YouTube</button>
         </div>
         <div class="watch-player-anchor" id="watch-player-anchor"></div>
@@ -1701,19 +1858,25 @@
         miniPost: null,
         sharedVideoId: "",
         miniPaused: false,
+        miniPos: (saved.miniPos && typeof saved.miniPos.xRatio === "number" && typeof saved.miniPos.yRatio === "number") ? { xRatio: Math.max(0, Math.min(1, saved.miniPos.xRatio)), yRatio: Math.max(0, Math.min(1, saved.miniPos.yRatio)) } : null,
+        watchFullscreen: false,
+        watchFsAutoEntered: false,
+        watchFsZoom: 1,
+        watchFsUiTimer: null,
+        watchFsToastTimer: null,
         watchAdTimer: null,
         shortsOpen: false,
         shortsItems: [],
         shortsPlayingSlideIdx: -1,
         shortsPausedSlideIdx: -1,
-        shortsMuted: false,
+        shortsMuted: (typeof saved.shortsMuted === "boolean") ? saved.shortsMuted : false,
         shortsAutoplayTimer: null,
         shortsAdTimers: {},
         sheetOpen: false,
         dailyUploads: saved.dailyUploads || { day: "", count: 0 },
         metaVerify: saved.metaVerify || { monetag: "", adsterra: "" },
         metaSaveQuota: saved.metaSaveQuota || { day: "", count: 0 },
-        coinBoostControl: { enabled: true, secondsPerCoin: 60, coinsPerBoostStep: 30, boostMinutesPerStep: 60, directLinkBoostMinutes: 30, maxBoostStepsPerPost: 24 },
+        coinBoostControl: { enabled: true, secondsPerCoin: 60, coinsPerBoostStep: 30, boostMinutesPerStep: 60, directLinkBoostMinutes: 30, maxBoostStepsPerPost: 24, promoCodeBonusCoins: 100 },
         rewardClaimControl: { minFollowersToJoin: 1000, editProfileTermsText: "" },
         directLinks: [],
         boostedVideos: {},
@@ -1732,6 +1895,7 @@
         coinClaimInFlight: false,
         authUser: (saved.authUser && typeof saved.authUser === "object") ? saved.authUser : null,
         profileOnboarding: (saved.profileOnboarding && typeof saved.profileOnboarding === "object") ? saved.profileOnboarding : null,
+        promoBonusClaimed: Boolean(saved.promoBonusClaimed),
         assignedServerId: (typeof saved.assignedServerId === "string") ? saved.assignedServerId : "",
         webRrSeq: Math.max(0, Math.floor(Number(saved.webRrSeq) || 0))
       };
@@ -1783,8 +1947,11 @@
             coinLastEarnedAt: state.coinLastEarnedAt,
             authUser: state.authUser,
             profileOnboarding: state.profileOnboarding,
+            promoBonusClaimed: Boolean(state.promoBonusClaimed),
             assignedServerId: state.assignedServerId || "",
-            webRrSeq: state.webRrSeq || 0
+            webRrSeq: state.webRrSeq || 0,
+            shortsMuted: Boolean(state.shortsMuted),
+            miniPos: state.miniPos || null
           }));
         } catch (_) {}
       }
@@ -2264,6 +2431,7 @@
         if (navStack.length) navStack.pop();
         if (state.sheetOpen) { closeSheet(true); }
         else if (state.shortsOpen) { closeShortsViewer(true); }
+        else if (state.watchFullscreen) { exitWatchFullscreen(true); }
         else if (state.watchPost) { minimizeWatchToMini(true); }
         else if (state.activeTab === "SETTINGS" || state.activeTab === "CREATOR") { switchTab(state.previousTab || "HOME", true); }
         else if (!document.getElementById("search-drawer").classList.contains("hidden")) {
@@ -2365,7 +2533,10 @@
               coinsPerBoostStep: Math.max(1, Math.min(10000, Math.floor(Number(res[9].coinsPerBoostStep) || 30))),
               boostMinutesPerStep: Math.max(1, Math.min(1440, Math.floor(Number(res[9].boostMinutesPerStep) || 60))),
               directLinkBoostMinutes: Math.max(0, Math.min(720, Math.floor(Number(res[9].directLinkBoostMinutes) != null && res[9].directLinkBoostMinutes !== "" && !isNaN(Number(res[9].directLinkBoostMinutes)) ? Number(res[9].directLinkBoostMinutes) : 30))),
-              maxBoostStepsPerPost: Math.max(1, Math.min(100, Math.floor(Number(res[9].maxBoostStepsPerPost) || 24)))
+              maxBoostStepsPerPost: Math.max(1, Math.min(100, Math.floor(Number(res[9].maxBoostStepsPerPost) || 24))),
+              promoCodeBonusCoins: (res[9].promoCodeBonusCoins !== undefined && res[9].promoCodeBonusCoins !== null && res[9].promoCodeBonusCoins !== "" && !isNaN(Number(res[9].promoCodeBonusCoins)))
+                ? Math.max(0, Math.min(10000, Math.floor(Number(res[9].promoCodeBonusCoins))))
+                : 100
             };
           }
           state.directLinks = toArray(res[10]).filter(function (item) {
@@ -3192,8 +3363,13 @@
         document.getElementById("watch-creator-handle").textContent = "@" + (post.authorUsername || "creator");
 
         // Seamlessly move the SAME live iframe between mini-player & watch screen (ZERO restart, ZERO blackout!)
-        host.classList.remove("hidden", "mode-mini", "bars-hidden");
+        if (state.watchFullscreen) exitWatchFullscreen(true);
+        host.style.left = "";
+        host.style.top = "";
+        host.classList.remove("hidden", "mode-mini", "mode-full", "custom-pos", "dragging", "bars-hidden");
         host.classList.add("mode-watch");
+        var fsTitle = document.getElementById("fs-video-title");
+        if (fsTitle) fsTitle.textContent = post.caption || "Video";
         if (needReload || !existingFr) {
           state.sharedVideoId = post.youtubeVideoId;
           state.miniPaused = false;
@@ -3237,9 +3413,178 @@
         }
       }
 
+      // ===== ClipNest Fullscreen + YouTube-Style Zoom-to-Fill =====
+      function getFullscreenCoverScale() {
+        var vw = window.innerWidth || 1;
+        var vh = window.innerHeight || 1;
+        var screenRatio = vw / vh;
+        var videoRatio = 16 / 9;
+        var cover = screenRatio >= videoRatio ? (screenRatio / videoRatio) : (videoRatio / screenRatio);
+        return Math.max(1.06, Math.min(3.5, Number(cover.toFixed(3))));
+      }
+
+      function showFsZoomToast(text) {
+        var t = document.getElementById("fs-zoom-toast");
+        if (!t) return;
+        t.textContent = text;
+        t.classList.remove("hidden");
+        clearTimeout(state.watchFsToastTimer);
+        state.watchFsToastTimer = setTimeout(function () { t.classList.add("hidden"); }, 1100);
+      }
+
+      function bumpFsUiVisible() {
+        var bar = document.getElementById("fs-top-bar");
+        if (!bar) return;
+        bar.classList.remove("fs-ui-faded");
+        clearTimeout(state.watchFsUiTimer);
+        state.watchFsUiTimer = setTimeout(function () {
+          if (state.watchFullscreen) bar.classList.add("fs-ui-faded");
+        }, 3200);
+      }
+
+      function applyFullscreenLayout() {
+        var host = document.getElementById("shared-player-host");
+        if (!host || !state.watchFullscreen) return;
+        var vw = window.innerWidth || 1;
+        var vh = window.innerHeight || 1;
+        var videoRatio = 16 / 9;
+        var fitW = Math.min(vw, vh * videoRatio);
+        var fitH = fitW / videoRatio;
+        host.style.setProperty("--fs-iframe-w", Math.round(fitW) + "px");
+        host.style.setProperty("--fs-iframe-h", Math.round(fitH) + "px");
+        var safeZoom = Math.max(1, Math.min(3.5, Number(state.watchFsZoom) || 1));
+        state.watchFsZoom = safeZoom;
+        host.style.setProperty("--fs-zoom", String(safeZoom));
+        var btn = document.getElementById("fs-zoom-btn");
+        var lbl = document.getElementById("fs-zoom-label");
+        var isZoomed = safeZoom > 1.03;
+        if (btn) btn.classList.toggle("active", isZoomed);
+        if (lbl) lbl.textContent = isZoomed ? "Fit" : "Fill";
+      }
+
+      function toggleFullscreenZoom() {
+        if (!state.watchFullscreen) return;
+        var cover = getFullscreenCoverScale();
+        if (state.watchFsZoom > 1.04) {
+          state.watchFsZoom = 1;
+          applyFullscreenLayout();
+          showFsZoomToast("Original fit");
+        } else {
+          state.watchFsZoom = cover;
+          applyFullscreenLayout();
+          showFsZoomToast("Zoomed to fill • " + Math.round(cover * 100) + "%");
+        }
+        bumpFsUiVisible();
+      }
+
+      function enterWatchFullscreen(autoTriggered) {
+        if (!state.watchPost) return;
+        var host = document.getElementById("shared-player-host");
+        if (!host) return;
+        if (!state.watchFullscreen) pushBackState("WATCH_FS");
+        state.watchFullscreen = true;
+        state.watchFsAutoEntered = Boolean(autoTriggered);
+        state.watchFsZoom = 1;
+        host.style.left = "";
+        host.style.top = "";
+        host.classList.remove("hidden", "mode-watch", "mode-mini", "custom-pos", "dragging", "bars-hidden");
+        host.classList.add("mode-full");
+        var fsTitle = document.getElementById("fs-video-title");
+        if (fsTitle) fsTitle.textContent = state.watchPost.caption || "Video";
+        applyFullscreenLayout();
+        bumpFsUiVisible();
+        if (!autoTriggered) {
+          try {
+            var docEl = document.documentElement;
+            if (docEl.requestFullscreen && !document.fullscreenElement) {
+              var req = docEl.requestFullscreen();
+              if (req && req.then) {
+                req.then(function () {
+                  if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock("landscape").catch(function () {});
+                  }
+                }).catch(function () {});
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      function exitWatchFullscreen(fromPop) {
+        if (!state.watchFullscreen) return;
+        if (!fromPop) popUiHistory("WATCH_FS");
+        state.watchFullscreen = false;
+        state.watchFsAutoEntered = false;
+        state.watchFsZoom = 1;
+        clearTimeout(state.watchFsUiTimer);
+        clearTimeout(state.watchFsToastTimer);
+        var host = document.getElementById("shared-player-host");
+        if (host) {
+          host.classList.remove("mode-full", "pinching");
+          host.style.setProperty("--fs-zoom", "1");
+          if (state.watchPost) host.classList.add("mode-watch");
+        }
+        try {
+          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        } catch (_) {}
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(function () {});
+          }
+        } catch (_) {}
+      }
+
+      function clampAndApplyMiniPos(x, y, persist) {
+        var host = document.getElementById("shared-player-host");
+        if (!host || !host.classList.contains("mode-mini")) return;
+        var vw = window.innerWidth || 360;
+        var vh = window.innerHeight || 640;
+        var w = host.offsetWidth || 216;
+        var h = host.offsetHeight || 122;
+        var minX = 8;
+        var minY = 8;
+        var maxX = Math.max(minX, vw - w - 8);
+        var maxY = Math.max(minY, vh - h - 8);
+        var cx = Math.max(minX, Math.min(maxX, x));
+        var cy = Math.max(minY, Math.min(maxY, y));
+        host.classList.add("custom-pos");
+        host.classList.remove("bars-hidden");
+        host.style.left = Math.round(cx) + "px";
+        host.style.top = Math.round(cy) + "px";
+        if (persist) {
+          state.miniPos = {
+            xRatio: maxX > minX ? (cx - minX) / (maxX - minX) : 1,
+            yRatio: maxY > minY ? (cy - minY) / (maxY - minY) : 1
+          };
+          persistLocal();
+        }
+      }
+
+      function restoreMiniPlayerPos() {
+        var host = document.getElementById("shared-player-host");
+        if (!host || !host.classList.contains("mode-mini")) return;
+        if (!state.miniPos) {
+          host.classList.remove("custom-pos");
+          host.style.left = "";
+          host.style.top = "";
+          if (document.getElementById("bottom-bar").classList.contains("bars-hidden")) host.classList.add("bars-hidden");
+          return;
+        }
+        var vw = window.innerWidth || 360;
+        var vh = window.innerHeight || 640;
+        var w = host.offsetWidth || 216;
+        var h = host.offsetHeight || 122;
+        var minX = 8;
+        var minY = 8;
+        var maxX = Math.max(minX, vw - w - 8);
+        var maxY = Math.max(minY, vh - h - 8);
+        clampAndApplyMiniPos(minX + (maxX - minX) * state.miniPos.xRatio, minY + (maxY - minY) * state.miniPos.yRatio, false);
+      }
+
       function minimizeWatchToMini(fromPop) {
         var post = state.watchPost;
         if (!post) return;
+        if (state.watchFullscreen) exitWatchFullscreen(true);
         if (!fromPop) popUiHistory("WATCH");
         clearTimeout(state.watchAdTimer);
         state.watchPost = null;
@@ -3247,15 +3592,15 @@
         document.body.style.overflow = "";
         state.miniPost = post;
 
-        // Just shrink the SAME live iframe into the mini-player corner — ZERO reload!
+        // Just shrink the SAME live iframe into the mini-player — ZERO reload!
         var host = document.getElementById("shared-player-host");
         if (!document.getElementById("shared-yt-iframe") && post.youtubeVideoId) {
           state.sharedVideoId = post.youtubeVideoId;
           mountFreshSharedIframe(post.youtubeVideoId);
         }
-        host.classList.remove("hidden", "mode-watch");
+        host.classList.remove("hidden", "mode-watch", "mode-full", "pinching", "dragging");
         host.classList.add("mode-mini");
-        if (document.getElementById("bottom-bar").classList.contains("bars-hidden")) host.classList.add("bars-hidden");
+        restoreMiniPlayerPos();
         syncMiniPauseIcon();
         if (!state.miniPaused) {
           setTimeout(function () {
@@ -3265,13 +3610,16 @@
       }
 
       function closeMiniPlayer() {
+        if (state.watchFullscreen) exitWatchFullscreen(true);
         state.miniPost = null;
         state.sharedVideoId = "";
         state.miniPaused = false;
         var host = document.getElementById("shared-player-host");
         var poster = document.getElementById("shared-player-poster");
+        host.style.left = "";
+        host.style.top = "";
         host.classList.add("hidden");
-        host.classList.remove("mode-watch", "mode-mini", "bars-hidden");
+        host.classList.remove("mode-watch", "mode-mini", "mode-full", "custom-pos", "dragging", "pinching", "bars-hidden");
         unmountSharedIframe();
         if (poster) poster.removeAttribute("src");
       }
@@ -3282,10 +3630,10 @@
         if (btn) btn.innerHTML = state.shortsMuted ? ICONS.soundOff : ICONS.soundOn;
       }
 
-      function sendActiveReelCmd(func) {
+      function sendActiveReelCmd(func, args) {
         var fr = document.querySelector("#shorts-snap-feed .reel-slide-iframe");
         try {
-          if (fr && fr.contentWindow) fr.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: [] }), "*");
+          if (fr && fr.contentWindow) fr.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*");
         } catch (_) {}
       }
 
@@ -3387,16 +3735,30 @@
         deactivateAllReelIframes();
         state.shortsPlayingSlideIdx = sIdx;
         state.shortsPausedSlideIdx = -1;
-        var useMute = fromAutoScroll ? 1 : (state.shortsMuted ? 1 : 0);
-        if (fromAutoScroll && !state.shortsMuted) {
-          state.shortsMuted = true;
-          syncShortsMuteBtn();
-        }
+        // Always honor the user's sound toggle across ALL scrolled Reels!
+        var useMute = state.shortsMuted ? 1 : 0;
+        syncShortsMuteBtn();
         var fr = document.createElement("iframe");
         fr.className = "reel-slide-iframe";
         fr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
         fr.setAttribute("allowfullscreen", "");
-        fr.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(post.youtubeVideoId) + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&controls=0&loop=1&mute=" + useMute + "&playlist=" + encodeURIComponent(post.youtubeVideoId);
+        fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        var originParam = (window.location && /^https?:/.test(window.location.origin || "")) ? "&origin=" + encodeURIComponent(window.location.origin) : "";
+        fr.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(post.youtubeVideoId) + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&controls=0&loop=1&mute=" + useMute + "&playlist=" + encodeURIComponent(post.youtubeVideoId) + originParam;
+        fr.addEventListener("load", function () {
+          function applyAudioPref() {
+            if (!state.shortsOpen || state.shortsPlayingSlideIdx !== sIdx) return;
+            if (state.shortsMuted) {
+              sendActiveReelCmd("mute");
+            } else {
+              sendActiveReelCmd("unMute");
+              sendActiveReelCmd("setVolume", [100]);
+              if (state.shortsPausedSlideIdx !== sIdx) sendActiveReelCmd("playVideo");
+            }
+          }
+          setTimeout(applyAudioPref, 260);
+          setTimeout(applyAudioPref, 850);
+        });
         var img = slideEl.querySelector(".reel-slide-thumb");
         var ind = slideEl.querySelector('[data-pause-ind="1"]');
         if (ind) ind.classList.add("hidden");
@@ -3878,6 +4240,9 @@
             '<p class="ep-section-title"><span class="ep-num">2</span> Promo Code (Optional)</p>' +
             '<p class="ep-helper">Referred by someone? Enter their 4-character promo code (optional).</p>' +
             '<input class="form-input" id="ep-ref-promo" maxlength="4" style="text-transform:uppercase;letter-spacing:2px;font-weight:800;" placeholder="e.g. K7M9" value="' + escapeText(draft.referredPromoCode) + '"' + disAttr + '>' +
+            ((!isLocked && (Number((state.coinBoostControl || {}).promoCodeBonusCoins) > 0 || (state.coinBoostControl && state.coinBoostControl.promoCodeBonusCoins === undefined)))
+              ? '<div style="margin-top:6px;padding:7px 10px;border-radius:10px;background:#FEF3C7;border:1px solid rgba(245,158,11,0.55);color:#92400E;font-size:12px;font-weight:800;">Save a valid 4-character promoter code to get +' + Math.max(0, Math.min(10000, Math.floor(Number((state.coinBoostControl && state.coinBoostControl.promoCodeBonusCoins !== undefined) ? state.coinBoostControl.promoCodeBonusCoins : 100)))) + ' bonus coins for boosting videos!</div>'
+              : '') +
           '</div>' +
 
           '<div class="ep-section">' +
@@ -4127,6 +4492,38 @@
               persistLocal();
               if (!isLocked && state.profileOnboarding) {
                 syncPromoterOnboardingToRtdb(state.profileOnboarding, cleanName, state.profile.username);
+                var savedOb = state.profileOnboarding;
+                var bonusAmt = (state.coinBoostControl && state.coinBoostControl.promoCodeBonusCoins !== undefined && !isNaN(Number(state.coinBoostControl.promoCodeBonusCoins)))
+                  ? Math.max(0, Math.min(10000, Math.floor(Number(state.coinBoostControl.promoCodeBonusCoins))))
+                  : 100;
+                if (bonusAmt > 0 && savedOb.referredPromoCode && savedOb.referredPromoCode.length === 4 && savedOb.referredPromoCode !== savedOb.myPromoCode && !state.promoBonusClaimed) {
+                  var claimUidKey = sanitizeRtdbKey((state.authUser && state.authUser.uid) ? state.authUser.uid : getCoinWalletKey());
+                  var claimUrl = cfg.rtdbBase + "/clipnest/promo_bonus_claims/" + encodeURIComponent(claimUidKey) + ".json";
+                  fetchJson(claimUrl).then(function (existingClaim) {
+                    if (existingClaim && existingClaim.coinsGranted > 0) {
+                      state.promoBonusClaimed = true;
+                      persistLocal();
+                      return;
+                    }
+                    state.promoBonusClaimed = true;
+                    state.coinBalance = Math.min(1000000, Math.max(0, Math.floor(Number(state.coinBalance) || 0)) + bonusAmt);
+                    persistLocal();
+                    updateProfileCoinChip();
+                    syncCoinWalletToRtdb(state.coinBalance, Date.now());
+                    fetch(claimUrl, {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        userId: claimUidKey,
+                        promoCode: savedOb.referredPromoCode,
+                        coinsGranted: bonusAmt,
+                        coinsRemaining: bonusAmt,
+                        claimedAtMs: Date.now()
+                      })
+                    }).catch(function () {});
+                    showToast("+" + bonusAmt + " bonus coins added for video boosting!");
+                  }).catch(function () {});
+                }
               }
               saveWebsiteUserDocToDynamicServer(state.profile, state.profileOnboarding);
               renderProfile();
@@ -4964,9 +5361,11 @@
         window.location.reload();
       };
 
-      // Watch & Seamless Shared Mini-player controls
+      // Watch & Seamless Draggable Shared Mini-player controls
       document.getElementById("watch-minimize-btn").onclick = function () { minimizeWatchToMini(false); };
-      document.getElementById("mini-expand-tap").onclick = function () { if (state.miniPost) openWatchScreen(state.miniPost, false); };
+      document.getElementById("watch-fs-btn").onclick = function () { enterWatchFullscreen(false); };
+      document.getElementById("fs-zoom-btn").onclick = function () { toggleFullscreenZoom(); };
+      document.getElementById("fs-exit-btn").onclick = function () { exitWatchFullscreen(false); };
       document.getElementById("mini-close-btn").onclick = closeMiniPlayer;
       document.getElementById("mini-pause-btn").onclick = function () {
         state.miniPaused = !state.miniPaused;
@@ -4974,13 +5373,150 @@
         sendSharedPlayerCmd(state.miniPaused ? "pauseVideo" : "playVideo");
       };
 
-      // Shorts Viewer scroll, sound & arrows
+      // Draggable Mini Player (YouTube-style free placement anywhere on screen!)
+      (function bindMiniPlayerDrag() {
+        var tapArea = document.getElementById("mini-expand-tap");
+        var host = document.getElementById("shared-player-host");
+        if (!tapArea || !host) return;
+        var activePtrId = null;
+        var startX = 0, startY = 0, startLeft = 0, startTop = 0;
+        var dragged = false;
+
+        tapArea.addEventListener("pointerdown", function (ev) {
+          if (!state.miniPost || !host.classList.contains("mode-mini")) return;
+          if (ev.pointerType === "mouse" && ev.button !== 0) return;
+          activePtrId = ev.pointerId;
+          var rect = host.getBoundingClientRect();
+          startX = ev.clientX;
+          startY = ev.clientY;
+          startLeft = rect.left;
+          startTop = rect.top;
+          dragged = false;
+          try { tapArea.setPointerCapture(ev.pointerId); } catch (_) {}
+        });
+
+        tapArea.addEventListener("pointermove", function (ev) {
+          if (activePtrId === null || ev.pointerId !== activePtrId) return;
+          var dx = ev.clientX - startX;
+          var dy = ev.clientY - startY;
+          if (!dragged && Math.hypot(dx, dy) >= 8) {
+            dragged = true;
+            host.classList.add("dragging");
+          }
+          if (dragged) {
+            ev.preventDefault();
+            clampAndApplyMiniPos(startLeft + dx, startTop + dy, false);
+          }
+        });
+
+        function finishDrag(ev) {
+          if (activePtrId === null || (ev && ev.pointerId !== activePtrId)) return;
+          try { tapArea.releasePointerCapture(activePtrId); } catch (_) {}
+          activePtrId = null;
+          host.classList.remove("dragging");
+          if (dragged) {
+            var rect = host.getBoundingClientRect();
+            clampAndApplyMiniPos(rect.left, rect.top, true);
+          } else if (state.miniPost) {
+            openWatchScreen(state.miniPost, false);
+          }
+          dragged = false;
+        }
+
+        tapArea.addEventListener("pointerup", finishDrag);
+        tapArea.addEventListener("pointercancel", finishDrag);
+      })();
+
+      // Fullscreen edge pinch-to-zoom + double-tap to Zoom to Fill
+      (function bindFsPinchZones() {
+        var host = document.getElementById("shared-player-host");
+        var zones = document.querySelectorAll(".fs-pinch-zone");
+        var startDist = 0, startZoom = 1, lastTapTs = 0;
+
+        function touchDist(t) {
+          var dx = t[0].clientX - t[1].clientX;
+          var dy = t[0].clientY - t[1].clientY;
+          return Math.hypot(dx, dy);
+        }
+
+        zones.forEach(function (z) {
+          z.addEventListener("touchstart", function (ev) {
+            if (!state.watchFullscreen) return;
+            bumpFsUiVisible();
+            if (ev.touches.length === 2) {
+              ev.preventDefault();
+              startDist = touchDist(ev.touches) || 1;
+              startZoom = state.watchFsZoom || 1;
+              host.classList.add("pinching");
+            } else if (ev.touches.length === 1) {
+              var now = Date.now();
+              if (now - lastTapTs < 300) {
+                lastTapTs = 0;
+                ev.preventDefault();
+                toggleFullscreenZoom();
+              } else {
+                lastTapTs = now;
+              }
+            }
+          }, { passive: false });
+
+          z.addEventListener("touchmove", function (ev) {
+            if (!state.watchFullscreen || ev.touches.length !== 2 || !startDist) return;
+            ev.preventDefault();
+            var ratio = touchDist(ev.touches) / startDist;
+            state.watchFsZoom = Math.max(1, Math.min(3.5, startZoom * ratio));
+            applyFullscreenLayout();
+            showFsZoomToast(Math.round(state.watchFsZoom * 100) + "%");
+          }, { passive: false });
+
+          z.addEventListener("touchend", function () {
+            if (!host) return;
+            host.classList.remove("pinching");
+            startDist = 0;
+            if (state.watchFullscreen && state.watchFsZoom < 1.08) {
+              state.watchFsZoom = 1;
+              applyFullscreenLayout();
+            }
+          });
+        });
+
+        // Handle phone rotation: auto-fullscreen in landscape while watching & re-clamp mini player
+        function handleViewportChange() {
+          if (state.watchFullscreen) {
+            var isPortrait = (window.innerHeight || 0) > (window.innerWidth || 0);
+            if (isPortrait && state.watchFsAutoEntered) {
+              exitWatchFullscreen(false);
+            } else {
+              applyFullscreenLayout();
+            }
+          } else if (state.watchPost && (window.innerWidth || 0) > (window.innerHeight || 0) && (window.innerHeight || 0) <= 540) {
+            enterWatchFullscreen(true);
+          } else if (state.miniPost) {
+            restoreMiniPlayerPos();
+          }
+        }
+        window.addEventListener("resize", handleViewportChange);
+        window.addEventListener("orientationchange", function () { setTimeout(handleViewportChange, 120); });
+        document.addEventListener("fullscreenchange", function () {
+          if (!document.fullscreenElement && state.watchFullscreen && !state.watchFsAutoEntered) {
+            exitWatchFullscreen(false);
+          }
+        });
+      })();
+
+      // Shorts Viewer scroll, sound & arrows (persists sound on/off across ALL Reels!)
       document.getElementById("shorts-close-btn").onclick = function () { closeShortsViewer(false); };
       document.getElementById("shorts-mute-btn").onclick = function () {
         state.shortsMuted = !state.shortsMuted;
+        persistLocal();
         syncShortsMuteBtn();
-        sendActiveReelCmd(state.shortsMuted ? "mute" : "unMute");
-        if (!state.shortsMuted) sendActiveReelCmd("playVideo");
+        if (state.shortsMuted) {
+          sendActiveReelCmd("mute");
+        } else {
+          sendActiveReelCmd("unMute");
+          sendActiveReelCmd("setVolume", [100]);
+          sendActiveReelCmd("playVideo");
+        }
       };
       document.getElementById("shorts-snap-feed").addEventListener("scroll", updateShortsCounter, { passive: true });
       document.getElementById("shorts-prev-btn").onclick = function () {
@@ -5003,7 +5539,7 @@
         if (hide) {
           document.getElementById("top-bar").classList.add("bars-hidden");
           document.getElementById("bottom-bar").classList.add("bars-hidden");
-          if (host.classList.contains("mode-mini")) host.classList.add("bars-hidden");
+          if (host.classList.contains("mode-mini") && !state.miniPos) host.classList.add("bars-hidden");
         } else if (show) {
           document.getElementById("top-bar").classList.remove("bars-hidden");
           document.getElementById("bottom-bar").classList.remove("bars-hidden");
@@ -5764,6 +6300,11 @@
       setInterval(function () {
         if (state.activeTab === "PROFILE") renderProfile();
       }, 30000);
+      if ("serviceWorker" in navigator && /^https?:/.test(window.location.protocol)) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
     })();
   </script>
 </body>

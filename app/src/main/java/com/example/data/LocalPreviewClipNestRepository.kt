@@ -558,12 +558,18 @@ class LocalPreviewClipNestRepository(
     val cfg = sharedSync?.currentCoinBoostControl()?.sanitized() ?: CoinBoostControlConfig()
     val safeSteps = if (cfg.enabled) coinBoostSteps.coerceIn(0, cfg.maxBoostStepsPerPost) else 0
     val cost = cfg.computeCoinCost(safeSteps)
-    if (cost > previewWalletFlow.value.coins) {
+    val promoAvail = sharedSync?.currentPromoBonusCoins(previewUserId) ?: 0L
+    val totalAvail = previewWalletFlow.value.coins + promoAvail
+    if (cost > totalAvail) {
       return Result.failure(IllegalStateException("Not enough coins."))
     }
     if (cost > 0L) {
-      previewWalletFlow.update { w ->
-        w.copy(coins = (w.coins - cost).coerceAtLeast(0L), totalSpent = w.totalSpent + cost)
+      val fromPromo = sharedSync?.spendPromoBonusCoins(previewUserId, cost) ?: 0L
+      val fromWallet = (cost - fromPromo).coerceAtLeast(0L)
+      if (fromWallet > 0L) {
+        previewWalletFlow.update { w ->
+          w.copy(coins = (w.coins - fromWallet).coerceAtLeast(0L), totalSpent = w.totalSpent + fromWallet)
+        }
       }
     }
     val totalMin = cfg.computeTotalBoostMinutes(safeSteps, cfg.enabled && usedDirectLinkBoost)
@@ -947,8 +953,23 @@ class LocalPreviewClipNestRepository(
   override fun observeBoostedVideos(): Flow<List<BoostedVideoRecord>> =
     sharedSync?.observeBoostedVideos() ?: flowOf(emptyList())
 
-  override fun observeCoinWallet(userId: String): Flow<UserCoinWallet> =
-    previewWalletFlow.asStateFlow()
+  override fun observeCoinWallet(userId: String): Flow<UserCoinWallet> {
+    val bonusFlow = sharedSync?.observePromoBonusCoins(userId) ?: flowOf(0L)
+    return kotlinx.coroutines.flow.combine(previewWalletFlow.asStateFlow(), bonusFlow) { w, bonus ->
+      w.copy(coins = w.coins + bonus.coerceAtLeast(0L))
+    }
+  }
+
+  override suspend fun claimPromoCodeBonusIfEligible(
+    userId: String,
+    referredPromoCode: String,
+    myPromoCode: String,
+  ): Long =
+    sharedSync?.claimPromoCodeBonusIfEligible(
+      userId = userId,
+      referredPromoCode = referredPromoCode,
+      myPromoCode = myPromoCode,
+    ) ?: 0L
 
   override suspend fun claimEarnedCoin(userId: String): Result<Long> {
     var updated = 0L

@@ -81,6 +81,7 @@ fun CoinBoostControlCard(
   var minutesPerStep by remember(savedConfig) { mutableIntStateOf(savedConfig.boostMinutesPerStep) }
   var directLinkMinutes by remember(savedConfig) { mutableIntStateOf(savedConfig.directLinkBoostMinutes) }
   var maxSteps by remember(savedConfig) { mutableIntStateOf(savedConfig.maxBoostStepsPerPost) }
+  var promoBonusCoins by remember(savedConfig) { mutableIntStateOf(savedConfig.promoCodeBonusCoins) }
 
   val draftPreview =
     CoinBoostControlConfig(
@@ -90,6 +91,7 @@ fun CoinBoostControlCard(
       boostMinutesPerStep = minutesPerStep,
       directLinkBoostMinutes = directLinkMinutes,
       maxBoostStepsPerPost = maxSteps,
+      promoCodeBonusCoins = promoBonusCoins,
     ).sanitized()
 
   Surface(
@@ -143,7 +145,7 @@ fun CoinBoostControlCard(
                 if (!savedConfig.enabled) {
                   "বন্ধ আছে • কয়েন ও বোস্ট সাময়িক স্থগিত"
                 } else {
-                  "${savedConfig.secondsPerCoin}সে = ১ কয়েন • ${savedConfig.coinsPerBoostStep} কয়েন = ${savedConfig.formatMinutesLabel(savedConfig.boostMinutesPerStep)} • এড = +${savedConfig.directLinkBoostMinutes}মি"
+                  "${savedConfig.secondsPerCoin}সে = ১ কয়েন • ${savedConfig.coinsPerBoostStep} কয়েন = ${savedConfig.formatMinutesLabel(savedConfig.boostMinutesPerStep)} • প্রোমো বোনাস = ${savedConfig.promoCodeBonusCoins}"
                 },
               style = MaterialTheme.typography.labelSmall,
               color = if (savedConfig.enabled) CoinAccent else mutedColor,
@@ -288,6 +290,23 @@ fun CoinBoostControlCard(
             onChange = { maxSteps = it },
           )
 
+          NumericControlBox(
+            title = "প্রোমোটার কোড বোনাস কয়েন",
+            subtitle = "নতুন ইউজার প্রোমোটার কোড সেভ করে আসলে ভিডিও বোস্টের জন্য যত কয়েন পাবে (০ দিলে বন্ধ)",
+            value = promoBonusCoins,
+            min = CoinBoostControlLocalCache.MIN_PROMO_CODE_BONUS_COINS,
+            max = CoinBoostControlLocalCache.MAX_PROMO_CODE_BONUS_COINS,
+            step = 25,
+            presets = listOf(0 to "Off (0)", 50 to "50", 100 to "100", 200 to "200", 500 to "500"),
+            innerSurface = innerSurface,
+            textColor = textColor,
+            mutedColor = mutedColor,
+            dividerColor = dividerColor,
+            accentTint = accentTint,
+            tagPrefix = "coin_promo_bonus",
+            onChange = { promoBonusCoins = it },
+          )
+
           Surface(
             shape = RoundedCornerShape(12.dp),
             color = accentTint.copy(alpha = 0.7f),
@@ -308,7 +327,8 @@ fun CoinBoostControlCard(
                   "• ${draftPreview.coinsPerBoostStep} কয়েন = ${draftPreview.formatMinutesLabel(draftPreview.boostMinutesPerStep)}\n" +
                     "• ${draftPreview.coinsPerBoostStep * 2} কয়েন = ${draftPreview.formatMinutesLabel(draftPreview.boostMinutesPerStep * 2)}\n" +
                     "• শুধু এড (ডাইরেক্ট লিংক) = ${draftPreview.formatMinutesLabel(draftPreview.directLinkBoostMinutes)}\n" +
-                    "• ${draftPreview.coinsPerBoostStep} কয়েন + এড = ${draftPreview.formatMinutesLabel(draftPreview.boostMinutesPerStep + draftPreview.directLinkBoostMinutes)}",
+                    "• ${draftPreview.coinsPerBoostStep} কয়েন + এড = ${draftPreview.formatMinutesLabel(draftPreview.boostMinutesPerStep + draftPreview.directLinkBoostMinutes)}\n" +
+                    "• প্রোমোটার কোড সেভ বোনাস = ${draftPreview.promoCodeBonusCoins} কয়েন",
                 style = MaterialTheme.typography.labelSmall,
                 color = textColor,
               )

@@ -835,9 +835,16 @@ class ClipNestRepository(
           updatedAt = nowTs,
         )
 
+      val availablePromo = sharedSync?.currentPromoBonusCoins(uid) ?: 0L
+      val plannedPromoSpend = availablePromo.coerceAtMost(requiredCoins)
+      val requiredWalletCoins = (requiredCoins - plannedPromoSpend).coerceAtLeast(0L)
+
       if (uploadTarget == VideoUploadTarget.DYNAMIC_SERVER_ONLY && sharedSync != null) {
-        if (requiredCoins > 0L) {
-          spendCoinsForBoost(uid, requiredCoins).getOrThrow()
+        if (requiredWalletCoins > 0L) {
+          spendCoinsForBoost(uid, requiredWalletCoins).getOrThrow()
+        }
+        if (plannedPromoSpend > 0L) {
+          sharedSync.spendPromoBonusCoins(uid, plannedPromoSpend)
         }
         // Upload strictly to the round-robin assigned dynamic server; never write to Primary Firebase.
         sharedSync
@@ -852,6 +859,16 @@ class ClipNestRepository(
         cacheManager?.prependPendingUpload(uid, createdVideoPost)
         return Result.success(docRef.id)
       }
+
+      // If boost is paid 100% by promo bonus coins, keep the Firestore copy's boostExpiresAtMillis
+      // within free limit so firestore.rules passes cleanly; full boost lives in RTDB boosted_videos.
+      val maxFreeBoostMillis = boostConfig.directLinkBoostMinutes.toLong() * 60_000L
+      val firestoreBoostExpiresAtMillis =
+        if (requiredWalletCoins == 0L && plannedPromoSpend > 0L && boostExpiresAtMillis > nowEpochMs + maxFreeBoostMillis) {
+          nowEpochMs + maxFreeBoostMillis
+        } else {
+          boostExpiresAtMillis
+        }
 
       val payload =
         mapOf(
@@ -869,27 +886,27 @@ class ClipNestRepository(
           "likeCount" to 0L,
           "commentCount" to 0L,
           "shareCount" to 0L,
-          "boostExpiresAtMillis" to boostExpiresAtMillis,
+          "boostExpiresAtMillis" to firestoreBoostExpiresAtMillis,
           "createdAt" to FieldValue.serverTimestamp(),
           "updatedAt" to FieldValue.serverTimestamp(),
         ).filterValues { it != null }
 
       val walletRef = db.collection("users").document(uid).collection("wallet").document("main")
-      if (requiredCoins > 0L) {
+      if (requiredWalletCoins > 0L) {
         db.runTransaction { txn ->
           val walletSnap = txn.get(walletRef)
           val currentCoins = walletSnap.getLong("coins") ?: 0L
           val currentEarned = walletSnap.getLong("totalEarned") ?: 0L
           val currentSpent = walletSnap.getLong("totalSpent") ?: 0L
           val lastEarnedAt = walletSnap.getTimestamp("lastEarnedAt")
-          if (!walletSnap.exists() || currentCoins < requiredCoins) {
-            throw IllegalStateException("Not enough coins ($currentCoins / $requiredCoins required).")
+          if (!walletSnap.exists() || currentCoins < requiredWalletCoins) {
+            throw IllegalStateException("Not enough coins ($currentCoins / $requiredWalletCoins required).")
           }
           val walletUpdate =
             linkedMapOf<String, Any>(
-              "coins" to (currentCoins - requiredCoins),
+              "coins" to (currentCoins - requiredWalletCoins),
               "totalEarned" to currentEarned,
-              "totalSpent" to (currentSpent + requiredCoins),
+              "totalSpent" to (currentSpent + requiredWalletCoins),
               "updatedAt" to FieldValue.serverTimestamp(),
             )
           if (lastEarnedAt != null) {
@@ -948,6 +965,10 @@ class ClipNestRepository(
           )
         }
         batch.commit().await()
+      }
+
+      if (plannedPromoSpend > 0L) {
+        sharedSync?.spendPromoBonusCoins(uid, plannedPromoSpend)
       }
 
       // Immediately display as status = "pending" in user's local cache without reading the list from DB;
@@ -1870,34 +1891,50 @@ class ClipNestRepository(
     if (userId.isBlank()) {
       flowOf(UserCoinWallet())
     } else {
-      callbackFlow {
-        val registration =
-          db.collection("users")
-            .document(userId)
-            .collection("wallet")
-            .document("main")
-            .addSnapshotListener { snap, err ->
-              if (err != null) {
-                Log.w("ClipNestRepo", "Wallet listener error: ${err.message}")
-                return@addSnapshotListener
-              }
-              if (snap != null && snap.exists()) {
-                trySend(
-                  UserCoinWallet(
-                    coins = (snap.getLong("coins") ?: 0L).coerceAtLeast(0L),
-                    totalEarned = (snap.getLong("totalEarned") ?: 0L).coerceAtLeast(0L),
-                    totalSpent = (snap.getLong("totalSpent") ?: 0L).coerceAtLeast(0L),
-                    lastEarnedAt = snap.getTimestamp("lastEarnedAt"),
-                    updatedAt = snap.getTimestamp("updatedAt"),
+      val firestoreWalletFlow =
+        callbackFlow {
+          val registration =
+            db.collection("users")
+              .document(userId)
+              .collection("wallet")
+              .document("main")
+              .addSnapshotListener { snap, err ->
+                if (err != null) {
+                  Log.w("ClipNestRepo", "Wallet listener error: ${err.message}")
+                  return@addSnapshotListener
+                }
+                if (snap != null && snap.exists()) {
+                  trySend(
+                    UserCoinWallet(
+                      coins = (snap.getLong("coins") ?: 0L).coerceAtLeast(0L),
+                      totalEarned = (snap.getLong("totalEarned") ?: 0L).coerceAtLeast(0L),
+                      totalSpent = (snap.getLong("totalSpent") ?: 0L).coerceAtLeast(0L),
+                      lastEarnedAt = snap.getTimestamp("lastEarnedAt"),
+                      updatedAt = snap.getTimestamp("updatedAt"),
+                    )
                   )
-                )
-              } else {
-                trySend(UserCoinWallet())
+                } else {
+                  trySend(UserCoinWallet())
+                }
               }
-            }
-        awaitClose { registration.remove() }
+          awaitClose { registration.remove() }
+        }
+      val bonusFlow = sharedSync?.observePromoBonusCoins(userId) ?: flowOf(0L)
+      kotlinx.coroutines.flow.combine(firestoreWalletFlow, bonusFlow) { wallet, bonus ->
+        wallet.copy(coins = wallet.coins + bonus.coerceAtLeast(0L))
       }
     }
+
+  override suspend fun claimPromoCodeBonusIfEligible(
+    userId: String,
+    referredPromoCode: String,
+    myPromoCode: String,
+  ): Long =
+    sharedSync?.claimPromoCodeBonusIfEligible(
+      userId = userId,
+      referredPromoCode = referredPromoCode,
+      myPromoCode = myPromoCode,
+    ) ?: 0L
 
   private suspend fun spendCoinsForBoost(uid: String, requiredCoins: Long): Result<Long> =
     try {

@@ -1,0 +1,32 @@
+{
+  "name": "ClipNest",
+  "short_name": "ClipNest",
+  "description": "Watch short reels, trending videos, earn coins and share your clips on ClipNest.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0861BF",
+  "theme_color": "#1877f2",
+  "categories": ["entertainment", "social", "video"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

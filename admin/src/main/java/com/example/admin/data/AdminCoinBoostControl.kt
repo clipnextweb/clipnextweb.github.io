@@ -12,6 +12,7 @@ data class CoinBoostControlConfig(
   val boostMinutesPerStep: Int = CoinBoostControlLocalCache.DEFAULT_BOOST_MINUTES_PER_STEP,
   val directLinkBoostMinutes: Int = CoinBoostControlLocalCache.DEFAULT_DIRECT_LINK_BOOST_MINUTES,
   val maxBoostStepsPerPost: Int = CoinBoostControlLocalCache.DEFAULT_MAX_STEPS,
+  val promoCodeBonusCoins: Int = CoinBoostControlLocalCache.DEFAULT_PROMO_CODE_BONUS_COINS,
   val updatedAt: Long = 0L,
 ) {
   fun sanitized(): CoinBoostControlConfig =
@@ -40,6 +41,11 @@ data class CoinBoostControlConfig(
         maxBoostStepsPerPost.coerceIn(
           CoinBoostControlLocalCache.MIN_MAX_STEPS,
           CoinBoostControlLocalCache.MAX_MAX_STEPS,
+        ),
+      promoCodeBonusCoins =
+        promoCodeBonusCoins.coerceIn(
+          CoinBoostControlLocalCache.MIN_PROMO_CODE_BONUS_COINS,
+          CoinBoostControlLocalCache.MAX_PROMO_CODE_BONUS_COINS,
         ),
     )
 
@@ -70,6 +76,8 @@ class CoinBoostControlLocalCache(context: Context) {
       directLinkBoostMinutes =
         prefs.getInt(KEY_DIRECT_LINK_BOOST_MINUTES, DEFAULT_DIRECT_LINK_BOOST_MINUTES),
       maxBoostStepsPerPost = prefs.getInt(KEY_MAX_STEPS, DEFAULT_MAX_STEPS),
+      promoCodeBonusCoins =
+        prefs.getInt(KEY_PROMO_CODE_BONUS_COINS, DEFAULT_PROMO_CODE_BONUS_COINS),
       updatedAt = prefs.getLong(KEY_UPDATED_AT, 0L),
     ).sanitized()
 
@@ -84,6 +92,7 @@ class CoinBoostControlLocalCache(context: Context) {
       .putInt(KEY_BOOST_MINUTES_PER_STEP, safe.boostMinutesPerStep)
       .putInt(KEY_DIRECT_LINK_BOOST_MINUTES, safe.directLinkBoostMinutes)
       .putInt(KEY_MAX_STEPS, safe.maxBoostStepsPerPost)
+      .putInt(KEY_PROMO_CODE_BONUS_COINS, safe.promoCodeBonusCoins)
       .putLong(KEY_UPDATED_AT, safe.updatedAt)
       .apply()
   }
@@ -109,6 +118,10 @@ class CoinBoostControlLocalCache(context: Context) {
     const val MAX_MAX_STEPS = 72
     const val DEFAULT_MAX_STEPS = 24
 
+    const val MIN_PROMO_CODE_BONUS_COINS = 0
+    const val MAX_PROMO_CODE_BONUS_COINS = 10000
+    const val DEFAULT_PROMO_CODE_BONUS_COINS = 100
+
     private const val PREFS_NAME = "clipnest_admin_coin_boost_control"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_SECONDS_PER_COIN = "seconds_per_coin"
@@ -116,6 +129,7 @@ class CoinBoostControlLocalCache(context: Context) {
     private const val KEY_BOOST_MINUTES_PER_STEP = "boost_minutes_per_step"
     private const val KEY_DIRECT_LINK_BOOST_MINUTES = "direct_link_boost_minutes"
     private const val KEY_MAX_STEPS = "max_steps"
+    private const val KEY_PROMO_CODE_BONUS_COINS = "promo_code_bonus_coins"
     private const val KEY_UPDATED_AT = "updated_at"
   }
 }

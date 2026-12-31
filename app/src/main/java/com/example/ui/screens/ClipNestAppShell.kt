@@ -832,6 +832,7 @@ fun ClipNestAppShell(
       initialPhotoUrl = draft.photoUrl,
       initialCoverUrl = draft.coverUrl,
       termsText = rewardClaimControlConfig.effectiveTermsText(),
+      promoCodeBonusCoins = coinBoostControlConfig.promoCodeBonusCoins,
       onOnboardingSaved = { saved ->
         com.example.data.RewardPromoRtdbSync.syncPromoterOnboarding(
           context = context,
@@ -841,17 +842,22 @@ fun ClipNestAppShell(
           email = "",
           data = saved,
         )
-        val msg =
-          if (saved.approvalStatus == "APPROVED") {
-            if (saved.myPromoCode.isNotBlank()) {
-              "Approved! Your Promo Code: ${saved.myPromoCode}"
+        viewModel.claimPromoCodeBonusIfEligible(saved) { awarded ->
+          val baseMsg =
+            if (saved.approvalStatus == "APPROVED") {
+              if (saved.myPromoCode.isNotBlank()) {
+                "Approved! Your Promo Code: ${saved.myPromoCode}"
+              } else {
+                "Profile saved & Approved!"
+              }
             } else {
-              "Profile saved & Approved!"
+              "Saved (Not Approved)"
             }
-          } else {
-            "Saved (Not Approved)"
-          }
-        scope.launch { snackbarHostState.showSnackbar(msg) }
+          val msg =
+            if (awarded > 0L) "$baseMsg • +$awarded bonus coins for video boost!"
+            else baseMsg
+          scope.launch { snackbarHostState.showSnackbar(msg) }
+        }
       },
       onDismiss = { editProfileDraft = null },
       onSave = { name, bio, photoUrl, coverUrl, onDone, onError ->

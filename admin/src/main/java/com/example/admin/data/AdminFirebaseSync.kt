@@ -723,6 +723,9 @@ class AdminFirebaseSync(context: Context) {
               maxBoostStepsPerPost =
                 (snapshot.child("maxBoostStepsPerPost").getValue(Long::class.java)?.toInt()
                   ?: CoinBoostControlLocalCache.DEFAULT_MAX_STEPS),
+              promoCodeBonusCoins =
+                (snapshot.child("promoCodeBonusCoins").getValue(Long::class.java)?.toInt()
+                  ?: CoinBoostControlLocalCache.DEFAULT_PROMO_CODE_BONUS_COINS),
               updatedAt = snapshot.child("updatedAt").getValue(Long::class.java) ?: 0L,
             ).sanitized()
           )
@@ -1452,6 +1455,7 @@ class AdminFirebaseSync(context: Context) {
         "boostMinutesPerStep" to safe.boostMinutesPerStep,
         "directLinkBoostMinutes" to safe.directLinkBoostMinutes,
         "maxBoostStepsPerPost" to safe.maxBoostStepsPerPost,
+        "promoCodeBonusCoins" to safe.promoCodeBonusCoins,
         "updatedAt" to System.currentTimeMillis(),
       )
     ref

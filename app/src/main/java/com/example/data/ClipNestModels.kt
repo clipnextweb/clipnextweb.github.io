@@ -283,6 +283,7 @@ data class CoinBoostControlConfig(
   val boostMinutesPerStep: Int = DEFAULT_BOOST_MINUTES_PER_STEP,
   val directLinkBoostMinutes: Int = DEFAULT_DIRECT_LINK_BOOST_MINUTES,
   val maxBoostStepsPerPost: Int = DEFAULT_MAX_STEPS,
+  val promoCodeBonusCoins: Int = DEFAULT_PROMO_CODE_BONUS_COINS,
   val updatedAt: Long = 0L,
 ) {
   fun sanitized(): CoinBoostControlConfig =
@@ -292,6 +293,7 @@ data class CoinBoostControlConfig(
       boostMinutesPerStep = boostMinutesPerStep.coerceIn(5, 1440),
       directLinkBoostMinutes = directLinkBoostMinutes.coerceIn(5, 720),
       maxBoostStepsPerPost = maxBoostStepsPerPost.coerceIn(1, 72),
+      promoCodeBonusCoins = promoCodeBonusCoins.coerceIn(0, 10000),
     )
 
   fun maxAffordableSteps(coinBalance: Long): Int {
@@ -331,6 +333,7 @@ data class CoinBoostControlConfig(
     const val DEFAULT_BOOST_MINUTES_PER_STEP = 60
     const val DEFAULT_DIRECT_LINK_BOOST_MINUTES = 30
     const val DEFAULT_MAX_STEPS = 24
+    const val DEFAULT_PROMO_CODE_BONUS_COINS = 100
   }
 }
 

@@ -72,6 +72,7 @@ fun ProfileOnboardingFormSection(
   draft: ProfileOnboardingData,
   isLocked: Boolean,
   termsText: String = ProfileOnboardingDefaults.TERMS_TEXT_BN,
+  promoCodeBonusCoins: Int = com.example.data.CoinBoostControlConfig.DEFAULT_PROMO_CODE_BONUS_COINS,
   onDraftChange: (ProfileOnboardingData) -> Unit,
 ) {
   if (isLocked) {
@@ -172,6 +173,21 @@ fun ProfileOnboardingFormSection(
       shape = RoundedCornerShape(12.dp),
       modifier = Modifier.fillMaxWidth().testTag("edit_profile_ref_promo_input"),
     )
+    if (!isLocked && promoCodeBonusCoins > 0) {
+      Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = androidx.compose.ui.graphics.Color(0xFFFEF3C7),
+        border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFFF59E0B).copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth().testTag("edit_profile_promo_bonus_hint"),
+      ) {
+        Text(
+          text = "Save a valid 4-character promoter code to get +$promoCodeBonusCoins bonus coins for boosting videos!",
+          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+          color = androidx.compose.ui.graphics.Color(0xFF92400E),
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+        )
+      }
+    }
   }
 
   // 3. Work Role Selection
