@@ -1878,6 +1878,9 @@
         shortsMuted: (typeof saved.shortsMuted === "boolean") ? saved.shortsMuted : false,
         shortsAutoplayTimer: null,
         shortsAdTimers: {},
+        feedRotateStep: 0,
+        lastKnownRealIds: {},
+        lastKnownBoostIds: {},
         sheetOpen: false,
         dailyUploads: saved.dailyUploads || { day: "", count: 0 },
         metaVerify: saved.metaVerify || { monetag: "", adsterra: "" },
@@ -2914,6 +2917,13 @@
         return finalResult;
       }
 
+      function rotateArrayBy(arr, offset) {
+        if (!Array.isArray(arr) || arr.length <= 1) return arr;
+        var shift = ((Math.floor(offset) || 0) % arr.length + arr.length) % arr.length;
+        if (shift === 0) return arr;
+        return arr.slice(shift).concat(arr.slice(0, shift));
+      }
+
       function rebuildAllPosts() {
         var nowMs = Date.now();
         var bm = state.boostedVideos || {};
@@ -2930,13 +2940,24 @@
         var real = Object.keys(byId).map(function (k) { return byId[k]; });
         var orderedReal = rankDiscoveryFeedWeb(real, nowMs);
 
-        var realLongs = 0, realShorts = 0;
-        orderedReal.forEach(function (p) { if (p.postType === "SHORT") realShorts++; else realLongs++; });
-        var keepLong = Math.max(0, TARGET_LONG - realLongs);
-        var keepShort = Math.max(0, TARGET_SHORT - realShorts);
+        var realLongs = [], realShorts = [];
+        orderedReal.forEach(function (p) { if (p.postType === "SHORT") realShorts.push(p); else realLongs.push(p); });
+        var keepLong = Math.max(0, TARGET_LONG - realLongs.length);
+        var keepShort = Math.max(0, TARGET_SHORT - realShorts.length);
         var seedLongs = seedCatalog.longs.filter(function (p) { return !state.hiddenIds[p.id] && !isPostModerated(p); }).slice(0, keepLong);
         var seedShorts = seedCatalog.shorts.filter(function (p) { return !state.hiddenIds[p.id] && !isPostModerated(p); }).slice(0, keepShort);
-        state.allPosts = orderedReal.concat(seedLongs, seedShorts);
+
+        var combinedLongs = realLongs.concat(seedLongs);
+        var combinedShorts = realShorts.concat(seedShorts);
+
+        // When user refreshes with no new/boosted videos, bring lower videos up to the top!
+        // When new/boosted videos arrive, feedRotateStep resets to 0 so algorithm order leads.
+        if (state.feedRotateStep > 0) {
+          combinedLongs = rotateArrayBy(combinedLongs, state.feedRotateStep * 4);
+          combinedShorts = rotateArrayBy(combinedShorts, state.feedRotateStep * 4);
+        }
+
+        state.allPosts = combinedLongs.concat(combinedShorts);
       }
 
       // ===== Safe Sandboxed Ad Renderer (Admin + User Ad Slots) =====
@@ -5447,12 +5468,55 @@
         if (psb) psb.classList.toggle("hidden", Boolean(state.authUser && state.authUser.provider === "firebase" && state.authUser.email));
       }
 
+      function captureRealVideoSnapshot() {
+        var realIds = {};
+        var boostIds = {};
+        var nowMs = Date.now();
+        var bm = state.boostedVideos || {};
+        state.userPosts.concat(state.remotePosts).forEach(function (p) {
+          if (!p || !p.id || state.hiddenIds[p.id] || isPostModerated(p)) return;
+          realIds[p.id] = true;
+          var exp = Math.max(Number(p.boostExpiresAtMillis) || 0, Number(bm[p.id]) || 0, Number(bm[p.youtubeVideoId]) || 0);
+          if (exp > nowMs) boostIds[p.id] = true;
+        });
+        return { realIds: realIds, boostIds: boostIds };
+      }
+
       function manualRefresh() {
+        var before = captureRealVideoSnapshot();
+        var hadBaseline = Object.keys(state.lastKnownRealIds || {}).length > 0 || Object.keys(before.realIds).length > 0;
+        if (!Object.keys(state.lastKnownRealIds || {}).length) {
+          state.lastKnownRealIds = before.realIds;
+          state.lastKnownBoostIds = before.boostIds;
+        }
         document.getElementById("refresh-bar").classList.remove("hidden");
         syncAdminAndFirebase({ forcePosts: true }).then(function () {
           fetchMySecretRewardWeb(true);
+          var after = captureRealVideoSnapshot();
+          var hasNewContent = false;
+          Object.keys(after.realIds).forEach(function (id) {
+            if (!state.lastKnownRealIds[id] && !before.realIds[id]) hasNewContent = true;
+          });
+          Object.keys(after.boostIds).forEach(function (id) {
+            if (!state.lastKnownBoostIds[id] && !before.boostIds[id]) hasNewContent = true;
+          });
+          state.lastKnownRealIds = after.realIds;
+          state.lastKnownBoostIds = after.boostIds;
+
+          if (hasNewContent || !hadBaseline) {
+            // New or newly boosted video found: show fresh algorithm ranking from top!
+            state.feedRotateStep = 0;
+          } else {
+            // No new videos: bring lower videos smoothly up to the top!
+            state.feedRotateStep = (state.feedRotateStep || 0) + 1;
+          }
+          rebuildAllPosts();
+          state.visibleLongCount = PAGE_SIZE;
+          renderHomeFeed();
+          if (state.activeTab === "PROFILE") renderProfile();
+          if (state.activeTab === "HOME") window.scrollTo({ top: 0, behavior: "smooth" });
           document.getElementById("refresh-bar").classList.add("hidden");
-          showToast(state.adminConnected ? "Synced with Admin Panel & servers" : "Refreshed");
+          showToast("Refresh ClipNest");
         });
       }
 

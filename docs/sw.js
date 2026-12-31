@@ -1,5 +1,5 @@
 /* ClipNest Service Worker — enables PWA install while keeping all live feeds & configs fresh */
-const CACHE_NAME = "clipnest-shell-v1";
+const CACHE_NAME = "clipnest-shell-v2";
 const SHELL_ASSETS = [
   "./",
   "./manifest.webmanifest",
@@ -35,9 +35,12 @@ self.addEventListener("fetch", (event) => {
   // Never intercept cross-origin APIs (Firebase, Firestore, YouTube, Ads, Google Auth)
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML & same-origin shell assets so updates arrive immediately
+  const isHtmlNav = req.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html");
+  const fetchPromise = isHtmlNav ? fetch(req, { cache: "no-store" }) : fetch(req);
+
+  // Network-first for HTML & same-origin shell assets so PWA updates arrive automatically
   event.respondWith(
-    fetch(req)
+    fetchPromise
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();
@@ -45,6 +48,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || (req.mode === "navigate" ? caches.match("./") : undefined)))
+      .catch(() => caches.match(req).then((cached) => cached || (isHtmlNav ? caches.match("./") : undefined)))
   );
 });
