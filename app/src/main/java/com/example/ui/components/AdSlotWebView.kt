@@ -5,7 +5,9 @@ import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.util.Log
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
@@ -14,6 +16,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -236,6 +239,9 @@ fun AdSlotWebView(
   var hasReportedAdShown by remember(source, reloadGeneration) { mutableStateOf(false) }
   var webViewAvailable by remember(context, reloadGeneration) { mutableStateOf(true) }
   var activeWebView by remember(reloadGeneration) { mutableStateOf<WebView?>(null) }
+  var pausedByClickGuard by remember(testTag, source) {
+    mutableStateOf(AdClickGuard.isSlotPaused(context, testTag))
+  }
 
   val containerModifier =
     if (slotHeight != null) {
@@ -243,6 +249,34 @@ fun AdSlotWebView(
     } else {
       modifier.fillMaxSize().testTag(testTag)
     }
+
+  if (pausedByClickGuard) {
+    Surface(
+      shape = RoundedCornerShape(14.dp),
+      color = ClipNestSecondary,
+      border = BorderStroke(1.dp, ClipNestDivider),
+      modifier = containerModifier,
+    ) {
+      Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(12.dp)) {
+        Column(
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          Text(
+            text = "Ad paused",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = ClipNestPrimary,
+          )
+          Text(
+            text = "Paused briefly to prevent accidental clicks",
+            style = MaterialTheme.typography.labelSmall,
+            color = ClipNestMuted,
+          )
+        }
+      }
+    }
+    return
+  }
 
   DisposableEffect(activeWebView, lifecycleOwner) {
     val target = activeWebView
@@ -340,6 +374,8 @@ fun AdSlotWebView(
 
                 settings.apply {
                   javaScriptEnabled = true
+                  javaScriptCanOpenWindowsAutomatically = false
+                  setSupportMultipleWindows(false)
                   domStorageEnabled = true
                   loadsImagesAutomatically = true
                   useWideViewPort = true
@@ -350,6 +386,36 @@ fun AdSlotWebView(
                   displayZoomControls = false
                 }
 
+                // Track drag/scroll gestures to block accidental ad taps during fast scrolling.
+                val touchSlop = ViewConfiguration.get(viewContext).scaledTouchSlop
+                var downX = 0f
+                var downY = 0f
+                var wasDragging = false
+                setOnTouchListener { _, event ->
+                  when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                      downX = event.x
+                      downY = event.y
+                      wasDragging = false
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                      if (
+                        kotlin.math.abs(event.x - downX) > touchSlop ||
+                        kotlin.math.abs(event.y - downY) > touchSlop
+                      ) {
+                        wasDragging = true
+                        AdClickGuard.notifyScrollGesture()
+                      }
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                      if (wasDragging) {
+                        AdClickGuard.notifyScrollGesture()
+                      }
+                    }
+                  }
+                  false
+                }
+
                 webViewClient =
                   object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(
@@ -358,7 +424,25 @@ fun AdSlotWebView(
                     ): Boolean {
                       val uri = request?.url ?: return false
                       val scheme = uri.scheme?.lowercase()
-                      if (request.hasGesture() && (scheme == "http" || scheme == "https")) {
+                      if (scheme == "http" || scheme == "https") {
+                        if (!request.hasGesture()) {
+                          // Block forced auto-redirects without a real user tap.
+                          return true
+                        }
+                        if (AdClickGuard.isScrollLocked()) {
+                          // User was actively scrolling; ignore accidental swipe tap.
+                          return true
+                        }
+                        if (!AdClickGuard.tryConsumeAdClick(context, testTag)) {
+                          pausedByClickGuard = true
+                          Toast.makeText(
+                            context,
+                            "Please wait before opening another ad.",
+                            Toast.LENGTH_SHORT,
+                          ).show()
+                          return true
+                        }
+                        pausedByClickGuard = true
                         runCatching {
                           val intent =
                             Intent(Intent.ACTION_VIEW, uri).apply {

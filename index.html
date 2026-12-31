@@ -282,13 +282,19 @@
     .story-caption { font-size: 12px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 2px; }
     .story-views { font-size: 10.5px; color: rgba(255,255,255,0.86); }
 
-    /* Admin Ad Slot Cards */
-    .ad-slot-card { margin: 10px 16px; border: 1px solid var(--divider); border-radius: 14px; overflow: hidden; background: var(--secondary); position: relative; }
-    .ad-badge { position: absolute; top: 6px; right: 8px; z-index: 2; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,0.58); color: #fff; pointer-events: none; }
-    .ad-iframe { width: 100%; border: 0; display: block; background: transparent; }
+    /* Admin Ad Slot Cards (Policy-compliant labeling, spacing, scroll-safe & anti-spam guard) */
+    .ad-slot-card { margin: 18px 16px; border: 1px solid var(--divider); border-radius: 14px; overflow: hidden; background: var(--secondary); position: relative; padding-top: 22px; }
+    .ad-badge { position: absolute; top: 4px; left: 10px; z-index: 2; font-size: 10px; font-weight: 700; letter-spacing: 0.3px; padding: 1px 7px; border-radius: 999px; background: rgba(15,23,42,0.12); color: var(--muted); pointer-events: none; text-transform: uppercase; }
+    .ad-story-card .ad-badge, .ad-grid-card .ad-badge { top: 6px; left: 6px; background: rgba(0,0,0,0.62); color: #fff; }
+    .ad-iframe { width: 100%; border: 0; display: block; background: transparent; transition: opacity 0.15s ease; }
     .ad-link-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; text-decoration: none; color: var(--text); }
-    .ad-story-card { width: 126px; height: 210px; border-radius: 16px; overflow: hidden; flex-shrink: 0; background: var(--secondary); border: 1px solid var(--divider); position: relative; }
-    .ad-grid-card { aspect-ratio: 0.74; border-radius: 16px; overflow: hidden; background: var(--secondary); border: 1px solid var(--divider); position: relative; }
+    .ad-story-card { width: 126px; height: 210px; border-radius: 16px; overflow: hidden; flex-shrink: 0; background: var(--secondary); border: 1px solid var(--divider); position: relative; padding-top: 0; }
+    .ad-grid-card { aspect-ratio: 0.74; border-radius: 16px; overflow: hidden; background: var(--secondary); border: 1px solid var(--divider); position: relative; padding-top: 0; }
+    /* Disable accidental ad clicks while actively scrolling / swiping (+450ms settle) */
+    body.ads-scroll-locked .ad-iframe,
+    body.ads-scroll-locked .ad-link-banner { pointer-events: none !important; }
+    .ad-paused-box { min-height: 76px; padding: 14px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .ad-paused-box strong { color: var(--text); font-size: 12.5px; }
 
     /* Feed Video Card matching screenshot exactly */
     .feed-card { padding: 12px 0; background: var(--bg); }
@@ -1521,7 +1527,7 @@
             <div style="font-size:12.5px;color:var(--muted);" id="settings-meta-status">Checking…</div>
           </div>
         </div>
-        <div class="setting-row">
+        <div class="setting-row hidden" id="admin-row-cache">
           <div>
             <strong>Cache Control</strong>
             <div style="font-size:12.5px;color:var(--muted);" id="settings-cache-status">Loading…</div>
@@ -2951,28 +2957,173 @@
         return null;
       }
 
+      // ===== Policy-Compliant Ad Invalid-Traffic (IVT) & Scroll-Safe Guard =====
+      var AD_GUARD_KEY = "clipnest_ad_guard_v1";
+      var AD_SCROLL_SETTLE_MS = 450;
+      var AD_GLOBAL_COOLDOWN_MS = 20000;
+      var AD_SLOT_COOLDOWN_MS = 60000;
+      var AD_MAX_SLOT_CLICKS_HOUR = 3;
+      var AD_MAX_TOTAL_CLICKS_HOUR = 8;
+      var AD_MAX_TOTAL_CLICKS_DAY = 16;
+      var adScrollLockTimer = null;
+      var adLastInteractionAt = 0;
+      var adActiveHoverSlot = "";
+      var adActiveHoverTs = 0;
+
+      function loadAdGuardState() {
+        try {
+          var raw = JSON.parse(localStorage.getItem(AD_GUARD_KEY) || "null");
+          var list = (raw && Array.isArray(raw.clicks)) ? raw.clicks : [];
+          var dayCutoff = Date.now() - 86400000;
+          return { clicks: list.filter(function (c) { return c && Number(c.t) >= dayCutoff && typeof c.s === "string"; }) };
+        } catch (_) { return { clicks: [] }; }
+      }
+
+      function saveAdGuardState(gs) {
+        try { localStorage.setItem(AD_GUARD_KEY, JSON.stringify({ clicks: (gs.clicks || []).slice(-60) })); } catch (_) {}
+      }
+
+      function getAdSlotPauseReason(slotKey) {
+        var now = Date.now();
+        var gs = loadAdGuardState();
+        var clicks = gs.clicks;
+        var hourCutoff = now - 3600000;
+        var lastGlobal = 0;
+        var lastSlot = 0;
+        var slotHour = 0;
+        var totalHour = 0;
+        for (var i = 0; i < clicks.length; i++) {
+          var c = clicks[i];
+          var ct = Number(c.t) || 0;
+          if (ct > lastGlobal) lastGlobal = ct;
+          if (c.s === slotKey && ct > lastSlot) lastSlot = ct;
+          if (ct >= hourCutoff) {
+            totalHour++;
+            if (c.s === slotKey) slotHour++;
+          }
+        }
+        if (lastSlot && (now - lastSlot) < AD_SLOT_COOLDOWN_MS) return "cooldown";
+        if (lastGlobal && (now - lastGlobal) < AD_GLOBAL_COOLDOWN_MS) return "cooldown";
+        if (slotHour >= AD_MAX_SLOT_CLICKS_HOUR) return "limit";
+        if (totalHour >= AD_MAX_TOTAL_CLICKS_HOUR) return "limit";
+        if (clicks.length >= AD_MAX_TOTAL_CLICKS_DAY) return "limit";
+        return "";
+      }
+
+      function recordAdClick(slotKey) {
+        var gs = loadAdGuardState();
+        gs.clicks.push({ s: String(slotKey || "ad_slot"), t: Date.now() });
+        saveAdGuardState(gs);
+      }
+
+      function lockAdsDuringScroll() {
+        adLastInteractionAt = Date.now();
+        if (document.body) document.body.classList.add("ads-scroll-locked");
+        clearTimeout(adScrollLockTimer);
+        adScrollLockTimer = setTimeout(function () {
+          if (document.body) document.body.classList.remove("ads-scroll-locked");
+        }, AD_SCROLL_SETTLE_MS);
+      }
+
+      function isAdScrollLocked() {
+        return (Date.now() - adLastInteractionAt) < AD_SCROLL_SETTLE_MS;
+      }
+
+      function pauseAdCardElement(box, slotKey) {
+        if (!box || box.getAttribute("data-ad-paused") === "1") return;
+        box.setAttribute("data-ad-paused", "1");
+        var keepBadge = box.querySelector(".ad-badge");
+        box.innerHTML = "";
+        if (keepBadge) box.appendChild(keepBadge);
+        var msg = document.createElement("div");
+        msg.className = "ad-paused-box";
+        msg.innerHTML = '<strong>Ad paused</strong><span>Thanks for visiting — paused briefly to prevent accidental clicks.</span>';
+        box.appendChild(msg);
+      }
+
+      function bindAdScrollAndBlurGuards() {
+        if (window.__clipnestAdGuardBound) return;
+        window.__clipnestAdGuardBound = true;
+        window.addEventListener("scroll", lockAdsDuringScroll, { passive: true });
+        document.addEventListener("scroll", lockAdsDuringScroll, { passive: true, capture: true });
+        var touchStartY = 0, touchStartX = 0;
+        document.addEventListener("touchstart", function (ev) {
+          if (ev.touches && ev.touches[0]) {
+            touchStartX = ev.touches[0].clientX;
+            touchStartY = ev.touches[0].clientY;
+          }
+        }, { passive: true });
+        document.addEventListener("touchmove", function (ev) {
+          if (ev.touches && ev.touches[0]) {
+            var dx = Math.abs(ev.touches[0].clientX - touchStartX);
+            var dy = Math.abs(ev.touches[0].clientY - touchStartY);
+            if (dx > 8 || dy > 8) lockAdsDuringScroll();
+          }
+        }, { passive: true });
+        window.addEventListener("blur", function () {
+          if (!adActiveHoverSlot || (Date.now() - adActiveHoverTs) > 2500) return;
+          var activeEl = document.activeElement;
+          if (activeEl && activeEl.classList && activeEl.classList.contains("ad-iframe")) {
+            var slotKey = adActiveHoverSlot;
+            recordAdClick(slotKey);
+            document.querySelectorAll('[data-ad-slot-key="' + slotKey + '"]').forEach(function (el) {
+              pauseAdCardElement(el, slotKey);
+            });
+          }
+        });
+      }
+      bindAdScrollAndBlurGuards();
+
       function buildAdIframe(htmlCode, heightPx) {
         var fr = document.createElement("iframe");
         fr.className = "ad-iframe";
         fr.style.height = heightPx + "px";
+        fr.setAttribute("loading", "lazy");
         fr.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms");
         fr.srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:transparent;}</style></head><body>' + htmlCode + '</body></html>';
         return fr;
       }
 
-      function buildAdElement(spec, className, heightPx) {
+      function buildAdElement(spec, className, heightPx, slotKey) {
+        var resolvedKey = String(slotKey || (spec && spec.placement) || className || "ad_slot").replace(/[^a-zA-Z0-9_-]/g, "_");
         var box = document.createElement("div");
         box.className = className;
+        box.setAttribute("data-ad-slot-key", resolvedKey);
+        box.setAttribute("aria-label", "Sponsored advertisement");
         var badge = document.createElement("span");
-        badge.className = "ad-badge"; badge.textContent = "Ad";
+        badge.className = "ad-badge";
+        badge.textContent = className === "ad-slot-card" ? "Sponsored • Ad" : "Ad";
         box.appendChild(badge);
+        if (getAdSlotPauseReason(resolvedKey)) {
+          pauseAdCardElement(box, resolvedKey);
+          return box;
+        }
+        function markHover() { adActiveHoverSlot = resolvedKey; adActiveHoverTs = Date.now(); }
+        box.addEventListener("mouseenter", markHover, { passive: true });
+        box.addEventListener("pointerdown", markHover, { passive: true });
+        box.addEventListener("touchstart", markHover, { passive: true });
         if (spec.kind === "html") {
           box.appendChild(buildAdIframe(spec.html, heightPx));
         } else {
           var a = document.createElement("a");
           a.className = "ad-link-banner";
-          a.href = spec.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+          a.href = spec.url; a.target = "_blank"; a.rel = "noopener noreferrer sponsored";
           a.innerHTML = '<div><strong>' + escapeText(spec.title) + '</strong><div style="font-size:12px;color:var(--muted);">Sponsored link</div></div><span class="btn-primary" style="padding:6px 12px;font-size:12px;">Open</span>';
+          a.addEventListener("click", function (ev) {
+            if (isAdScrollLocked()) {
+              ev.preventDefault();
+              return;
+            }
+            var reason = getAdSlotPauseReason(resolvedKey);
+            if (reason) {
+              ev.preventDefault();
+              pauseAdCardElement(box, resolvedKey);
+              showToast("Please wait before opening another ad.");
+              return;
+            }
+            recordAdClick(resolvedKey);
+            setTimeout(function () { pauseAdCardElement(box, resolvedKey); }, 250);
+          });
           box.appendChild(a);
         }
         return box;
@@ -3000,7 +3151,7 @@
         var frag = document.createDocumentFragment();
         var list = shorts.slice(0, 20);
         list.forEach(function (s, idx) {
-          if (storyAd && idx === Math.min(2, list.length)) frag.appendChild(buildAdElement(storyAd, "ad-story-card", 210));
+          if (storyAd && idx === Math.min(2, list.length)) frag.appendChild(buildAdElement(storyAd, "ad-story-card", 210, "STORY_BAR"));
           var card = document.createElement("div");
           card.className = "story-card";
           card.innerHTML = '<img src="' + thumbUrl(s.youtubeVideoId) + '" alt="" loading="lazy"><div class="story-overlay"></div><div class="story-play"><svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M8 5v14l11-7z"/></svg></div><div class="story-text"><div class="story-caption">' + escapeText(s.caption) + '</div><div class="story-views">' + fmtCount(s.viewCount) + ' views</div></div>';
@@ -3034,7 +3185,7 @@
             grid.appendChild(card);
           })((start + k) % shorts.length);
         }
-        if (gridAd) grid.appendChild(buildAdElement(gridAd, "ad-grid-card", 220));
+        if (gridAd) grid.appendChild(buildAdElement(gridAd, "ad-grid-card", 220, "REELS_GRID_" + blockIdx));
         wrap.appendChild(grid);
         return wrap;
       }
@@ -3116,7 +3267,7 @@
           if ((idx + 1) % HOME_AD_INTERVAL === 0) {
             var adSpec = resolveAdminAdSpec("HOME_FEED", Math.floor((idx + 1) / HOME_AD_INTERVAL));
             if (adSpec) {
-              frag.appendChild(buildAdElement(adSpec, "ad-slot-card", 140));
+              frag.appendChild(buildAdElement(adSpec, "ad-slot-card", 140, "HOME_FEED_" + Math.floor((idx + 1) / HOME_AD_INTERVAL)));
               var d3 = document.createElement("hr"); d3.className = "thick-divider"; frag.appendChild(d3);
             }
           }
@@ -3404,12 +3555,12 @@
           row.onclick = function () { openWatchScreen(nxt, true); };
           up.appendChild(row);
           if (idx === 1 && upNextAd) {
-            up.appendChild(buildAdElement(upNextAd, "ad-slot-card", 110));
+            up.appendChild(buildAdElement(upNextAd, "ad-slot-card", 110, "WATCH_UP_NEXT"));
             upNextAdInserted = true;
           }
         });
         if (!upNextAdInserted && upNextAd && upList.length > 0) {
-          up.appendChild(buildAdElement(upNextAd, "ad-slot-card", 110));
+          up.appendChild(buildAdElement(upNextAd, "ad-slot-card", 110, "WATCH_UP_NEXT"));
         }
       }
 
@@ -3662,7 +3813,7 @@
           slide.className = "reel-slide";
           slide.setAttribute("data-sidx", String(sIdx));
           if (item.kind === "ad") {
-            slide.appendChild(buildAdElement(item.spec, "ad-slot-card", 420));
+            slide.appendChild(buildAdElement(item.spec, "ad-slot-card", 420, "REELS_PLAYER"));
             var hint = document.createElement("div"); hint.className = "reel-slide-info"; hint.innerHTML = '<strong>Sponsored</strong><div class="shorts-swipe-hint">Scroll up for next reel</div>';
             slide.appendChild(hint);
           } else {
@@ -4582,9 +4733,11 @@
         var adminConnRow = document.getElementById("admin-row-connection");
         var adminSrvRow = document.getElementById("admin-row-servers");
         var adminMetaRow = document.getElementById("admin-row-meta");
+        var adminCacheRow = document.getElementById("admin-row-cache");
         if (adminConnRow) adminConnRow.classList.toggle("hidden", !isAdmin);
         if (adminSrvRow) adminSrvRow.classList.toggle("hidden", !isAdmin);
         if (adminMetaRow) adminMetaRow.classList.toggle("hidden", !isAdmin);
+        if (adminCacheRow) adminCacheRow.classList.toggle("hidden", !isAdmin);
         if (isAdmin) {
           document.getElementById("settings-admin-status").innerHTML = state.adminConnected
             ? '<span class="status-dot"></span>Connected to live server'
@@ -4611,7 +4764,7 @@
           state.videoControl.limitEnabled ? (state.videoControl.dailyLimit + " embed link(s)/day") : "Unlimited";
 
         var cacheEl = document.getElementById("settings-cache-status");
-        if (cacheEl) {
+        if (cacheEl && isAdmin) {
           var ttlMin = Math.max(1, Math.floor(Number(state.cacheControl.cacheIntervalMinutes) || 5));
           var maxReads = Math.max(5, Math.floor(Number(state.cacheControl.maxReadPerCacheFetch) || 30));
           var ageText = "No cache yet";
@@ -5350,6 +5503,7 @@
       var clearCacheBtn = document.getElementById("settings-clear-cache-btn");
       if (clearCacheBtn) {
         clearCacheBtn.onclick = function () {
+          if (!isVerifiedAdminSession()) return;
           clearPostsCache();
           updateSettingsUI();
           showToast("Cache cleared — refreshing live feed…");

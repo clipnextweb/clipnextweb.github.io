@@ -143,6 +143,13 @@ fun AdMobNativeAdCard(
   val context = LocalContext.current
   val adContext = remember(context) { context.findActivity() ?: context }
 
+  if (remember(cleanUnitId, testTag) { AdClickGuard.isSlotPaused(adContext, testTag) }) {
+    LaunchedEffect(cleanUnitId, testTag) {
+      currentOnAdFailed?.invoke()
+    }
+    return
+  }
+
   var sdkReady by remember { mutableStateOf(AdMobSdkController.isInitialized()) }
   LaunchedEffect(adContext) {
     if (!sdkReady) {
@@ -227,6 +234,10 @@ fun AdMobNativeAdCard(
                   }
                 }
 
+                override fun onAdClicked() {
+                  AdClickGuard.recordClick(adContext, testTag)
+                }
+
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                   if (!active) return
                   Log.w(
@@ -283,6 +294,7 @@ fun AdMobNativeAdCard(
       AdMobBannerFallbackView(
         adContext = adContext,
         adUnitId = cleanUnitId,
+        slotKey = testTag,
         bannerWidthDp = bannerWidthDp,
         useMediumRectangle = useMediumRectangle,
         onAdShown = { currentOnAdShown?.invoke() },
@@ -337,6 +349,7 @@ fun AdMobNativeAdCard(
 private fun AdMobBannerFallbackView(
   adContext: Context,
   adUnitId: String,
+  slotKey: String,
   bannerWidthDp: Int,
   useMediumRectangle: Boolean,
   onAdShown: () -> Unit,
@@ -382,6 +395,10 @@ private fun AdMobBannerFallbackView(
                   shownNotified = true
                   currentOnAdShown()
                 }
+              }
+
+              override fun onAdClicked() {
+                AdClickGuard.recordClick(adContext, slotKey)
               }
 
               override fun onAdFailedToLoad(adError: LoadAdError) {
