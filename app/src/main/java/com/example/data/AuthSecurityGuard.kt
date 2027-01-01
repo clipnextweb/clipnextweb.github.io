@@ -54,10 +54,6 @@ class AuthSecurityGuard(context: Context) {
     return FirebaseFirestore.getInstance(dbId)
   }
 
-  private fun isVerifiedAdminUser(user: FirebaseUser): Boolean {
-    return user.email.equals(VERIFIED_ADMIN_EMAIL, ignoreCase = true) && user.isEmailVerified
-  }
-
   fun checkLoginAllowed(nowMs: Long = System.currentTimeMillis()): LoginCheckResult {
     val lockoutUntil = prefs.getLong(KEY_LOCKOUT_UNTIL_MS, 0L)
     if (nowMs < lockoutUntil) {
@@ -151,9 +147,8 @@ class AuthSecurityGuard(context: Context) {
     user: FirebaseUser,
     nowMs: Long = System.currentTimeMillis(),
   ): DeviceLockResult {
-    val isAdmin = isVerifiedAdminUser(user)
     val localBoundUid = prefs.getString(KEY_BOUND_UID, null).orEmpty()
-    if (!isAdmin && localBoundUid.isNotBlank() && localBoundUid != user.uid) {
+    if (localBoundUid.isNotBlank() && localBoundUid != user.uid) {
       return DeviceLockResult.Denied(DUPLICATE_DEVICE_ACCOUNT_MESSAGE)
     }
 
@@ -180,9 +175,6 @@ class AuthSecurityGuard(context: Context) {
               Log.w(TAG, "Skipped non-critical device lock heartbeat: ${err.message}")
             }
           }
-          DeviceLockResult.Allowed
-        } else if (isAdmin) {
-          // Verified admin may sign in to manage the app without overwriting the lock owner.
           DeviceLockResult.Allowed
         } else {
           prefs
@@ -219,7 +211,7 @@ class AuthSecurityGuard(context: Context) {
           )
         FirebaseFirestoreException.Code.UNAVAILABLE,
         FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> {
-          if (localBoundUid == user.uid || isAdmin) {
+          if (localBoundUid == user.uid) {
             // Allow already-bound returning users offline without letting new accounts bypass the lock.
             DeviceLockResult.Allowed
           } else {
@@ -229,7 +221,7 @@ class AuthSecurityGuard(context: Context) {
           }
         }
         else ->
-          if (localBoundUid == user.uid || isAdmin) {
+          if (localBoundUid == user.uid) {
             DeviceLockResult.Allowed
           } else {
             DeviceLockResult.Denied("Could not verify device security. Please try again.")
@@ -237,7 +229,7 @@ class AuthSecurityGuard(context: Context) {
       }
     } catch (e: Exception) {
       Log.e(TAG, "Unexpected error verifying device lock: ${e.message}", e)
-      if (localBoundUid == user.uid || isAdmin) {
+      if (localBoundUid == user.uid) {
         DeviceLockResult.Allowed
       } else {
         DeviceLockResult.Denied("Could not verify device security. Please try again.")
@@ -249,7 +241,6 @@ class AuthSecurityGuard(context: Context) {
     private const val TAG = "AuthSecurityGuard"
     private const val PREFS_NAME = "clipnest_auth_security"
     private const val DEVICE_LOCKS_COLLECTION = "device_locks"
-    private const val VERIFIED_ADMIN_EMAIL = "shahadathosssain111@gmail.com"
 
     private const val KEY_LAST_ATTEMPT_MS = "last_login_attempt_ms"
     private const val KEY_FAILED_ATTEMPTS = "failed_login_attempts"

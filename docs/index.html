@@ -580,9 +580,30 @@
     .profile-handle { color: var(--primary); font-size: 13.5px; font-weight: 600; margin: 2px 0 6px; }
     .profile-bio { margin: 0 0 12px; font-size: 14.5px; color: var(--muted); }
     .stats-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat-box { background: var(--secondary); border-radius: 12px; padding: 10px 8px; text-align: center; }
-    .stat-box strong { display: block; font-size: 16px; }
-    .stat-box span { font-size: 11.5px; color: var(--muted); }
+    .stat-box { background: var(--secondary); border-radius: 12px; padding: 10px 8px; text-align: center; border: 0; font: inherit; color: var(--text); width: 100%; min-height: 54px; cursor: pointer; transition: background 0.14s ease, transform 0.1s ease; }
+    .stat-box:active { transform: scale(0.97); }
+    .stat-box strong { display: block; font-size: 16.5px; font-weight: 800; color: var(--text); }
+    .stat-box.highlight strong { color: var(--primary); }
+    .stat-box span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    /* Followers & Friends Manager Modal (matches Android User App FollowersManagerScreen) */
+    .social-tabs-row { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; border-bottom: 1px solid var(--divider); scrollbar-width: none; max-width: 640px; width: 100%; margin: 0 auto; }
+    .social-tabs-row::-webkit-scrollbar { display: none; }
+    .social-tab-pill { border: 1px solid var(--divider); background: var(--secondary); color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; min-height: 38px; display: inline-flex; align-items: center; gap: 5px; }
+    .social-tab-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .social-tab-pill.notify { background: var(--primary-light); color: var(--primary); border-color: rgba(24,119,242,0.45); }
+    .social-list-wrap { max-width: 640px; width: 100%; margin: 0 auto; flex: 1; overflow-y: auto; padding-bottom: 28px; }
+    .social-user-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--divider); cursor: pointer; }
+    .social-user-row:active { background: var(--secondary); }
+    .social-user-meta { flex: 1; min-width: 0; }
+    .social-user-name { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .social-user-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+    .social-rel-chip { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: var(--primary-light); color: var(--primary); }
+    .social-rel-chip.mutual { background: #ECFDF5; color: #059669; }
+    .social-act-btn { border: 0; border-radius: 10px; padding: 0 14px; min-height: 38px; font-size: 12.5px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .social-act-btn.primary { background: var(--primary); color: #fff; }
+    .social-act-btn.muted { background: var(--button-gray); color: var(--text); }
+    .social-empty { padding: 48px 24px; text-align: center; color: var(--muted); }
+    .social-empty strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 6px; }
     .profile-btn-row { display: flex; gap: 8px; }
     .btn-primary { background: var(--primary); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
     .btn-gray { background: var(--button-gray); color: var(--text); border: 0; border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -1382,10 +1403,10 @@
             <span style="font-size:18px;font-weight:800;">›</span>
           </button>
           <div class="secret-reward-card hidden" id="profile-secret-reward-card" aria-live="polite"></div>
-          <div class="stats-grid-3">
-            <div class="stat-box"><strong id="stat-posts">0</strong><span>Clips</span></div>
-            <div class="stat-box"><strong id="stat-following">0</strong><span>Following</span></div>
-            <div class="stat-box"><strong id="stat-liked">0</strong><span>Liked</span></div>
+          <div class="stats-grid-3" id="profile-social-stats">
+            <button class="stat-box" id="stat-followers-btn" type="button" aria-label="View followers"><strong id="stat-followers">0</strong><span>Followers</span></button>
+            <button class="stat-box" id="stat-following-btn" type="button" aria-label="View following"><strong id="stat-following">0</strong><span>Following</span></button>
+            <button class="stat-box" id="stat-friends-btn" type="button" aria-label="View friends"><strong id="stat-friends">0</strong><span>Friends</span></button>
           </div>
           <div class="profile-btn-row">
             <button class="btn-primary" style="flex:1;" id="btn-profile-share" type="button">+ Share Video</button>
@@ -1551,6 +1572,17 @@
         <h2 style="margin:0;font-size:19px;font-weight:800;">Reward Claim</h2>
       </div>
       <div class="reward-modal-inner" id="reward-modal-content"></div>
+    </div>
+
+    <!-- Followers & Friends Manager Modal (matches Android User App FollowersManagerScreen) -->
+    <div class="reward-modal hidden" id="social-manager-modal" role="dialog" aria-modal="true" aria-label="Followers and Friends">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--divider);max-width:640px;width:100%;margin:0 auto;">
+        <button class="icon-circle-btn" id="social-mgr-back-btn" type="button" aria-label="Back">←</button>
+        <h2 style="margin:0;font-size:19px;font-weight:800;flex:1;">Followers &amp; Friends</h2>
+        <button class="icon-circle-btn" id="social-mgr-refresh-btn" type="button" aria-label="Refresh connections">↻</button>
+      </div>
+      <div class="social-tabs-row" id="social-mgr-tabs"></div>
+      <div class="social-list-wrap" id="social-mgr-list"></div>
     </div>
 
     <nav class="bottom-bar" id="bottom-bar" aria-label="Primary navigation">
@@ -1842,7 +1874,8 @@
         activeTab: "HOME", previousTab: "HOME", profileSubTab: "ALL", notifFilter: "ALL",
         lang: saved.lang || "ALL", search: "", visibleLongCount: PAGE_SIZE,
         profile: saved.profile || { name: "ClipNest Creator", username: "clipnest_user", bio: "Sharing favorite YouTube clips & Shorts on ClipNest." },
-        likedIds: saved.likedIds || {}, followedIds: saved.followedIds || {}, hiddenIds: saved.hiddenIds || {},
+        likedIds: saved.likedIds || {}, followedIds: saved.followedIds || {}, followedMeta: saved.followedMeta || {}, hiddenIds: saved.hiddenIds || {},
+        followRelations: [], followLastSyncAt: 0, followSyncInFlight: false, socialModalOpen: false, socialActiveTab: "FOLLOWERS",
         userPosts: saved.userPosts || [], comments: saved.comments || {},
         notifications: saved.notifications || [
           { id: "n1", category: "COMMENT", message: "Welcome to ClipNest! Watch trending reels, earn coins & share your favorite clips.", time: "Just now", read: false }
@@ -1909,7 +1942,6 @@
         webRrSeq: Math.max(0, Math.floor(Number(saved.webRrSeq) || 0))
       };
 
-      var ADMIN_EMAIL = "shahadathosssain111@gmail.com";
       var FIREBASE_WEB_API_KEY = "AIzaSyDClVZo8IRt1sF0amz-SD3uBv1FXLOcjNg";
       var GOOGLE_WEB_CLIENT_ID = "967832413392-p6ushnmhdjmkhfclolfuj2ekctv29arc.apps.googleusercontent.com";
       var FIREBASE_AUTH_CONFIG = {
@@ -1935,20 +1967,15 @@
           '<path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C8.92 17.94 8.05 17.31 7.37 16.63C6.69 15.95 6.06 15.08 5.64 14.12L2 17.76V22H6.24Z"/>' +
         '</svg>';
       function isVerifiedAdminSession() {
-        return Boolean(
-          state.authUser &&
-          state.authUser.provider === "firebase" &&
-          state.authUser.emailVerified === true &&
-          state.authUser.email &&
-          String(state.authUser.email).toLowerCase() === ADMIN_EMAIL
-        );
+        // Admin panel is separate; never embed the admin email in the public website.
+        return false;
       }
 
       function persistLocal() {
         try {
           localStorage.setItem(STORE_KEY, JSON.stringify({
             lang: state.lang, profile: state.profile, likedIds: state.likedIds,
-            followedIds: state.followedIds, hiddenIds: state.hiddenIds,
+            followedIds: state.followedIds, followedMeta: state.followedMeta || {}, hiddenIds: state.hiddenIds,
             userPosts: state.userPosts, comments: state.comments,
             notifications: state.notifications, dailyUploads: state.dailyUploads,
             metaVerify: state.metaVerify, metaSaveQuota: state.metaSaveQuota,
@@ -2439,6 +2466,7 @@
         }
         if (navStack.length) navStack.pop();
         if (state.sheetOpen) { closeSheet(true); }
+        else if (state.socialModalOpen) { closeSocialManager(true); }
         else if (state.shortsOpen) { closeShortsViewer(true); }
         else if (state.watchFullscreen) { exitWatchFullscreen(true); }
         else if (state.watchPost) { minimizeWatchToMini(true); }
@@ -3381,6 +3409,365 @@
         }
       }
 
+      // ===== Followers, Following & Friends Manager (mirrors Android User App!) =====
+      function isSeedCreatorIdWeb(id) {
+        if (!id) return true;
+        return /^creator_/i.test(id) || Boolean(creatorById[id]);
+      }
+
+      function currentFirebaseUidWeb() {
+        return (state.authUser && state.authUser.provider === "firebase" && state.authUser.uid) ? String(state.authUser.uid) : "";
+      }
+
+      function buildSocialConnectionsWeb() {
+        var uid = currentFirebaseUidWeb() || "local_user";
+        var incomingByUser = {};
+        var outgoingByUser = {};
+
+        (state.followRelations || []).forEach(function (rel) {
+          if (!rel) return;
+          if (rel.targetId === uid && rel.followerId && rel.followerId !== uid) {
+            var prevIn = incomingByUser[rel.followerId];
+            if (!prevIn || (rel.createdAtMs || 0) >= (prevIn.createdAtMs || 0)) incomingByUser[rel.followerId] = rel;
+          }
+          if (rel.followerId === uid && rel.targetId && rel.targetId !== uid) {
+            var prevOut = outgoingByUser[rel.targetId];
+            if (!prevOut || (rel.createdAtMs || 0) >= (prevOut.createdAtMs || 0)) outgoingByUser[rel.targetId] = rel;
+          }
+        });
+
+        // Merge local/guest followed creators so Following works smoothly offline & for seed creators
+        Object.keys(state.followedIds || {}).forEach(function (targetId) {
+          if (!state.followedIds[targetId] || targetId === uid || outgoingByUser[targetId]) return;
+          var meta = (state.followedMeta && state.followedMeta[targetId]) || {};
+          var cr = creatorById[targetId] || creatorByUser[targetId] || {};
+          outgoingByUser[targetId] = {
+            followerId: uid,
+            targetId: targetId,
+            targetName: meta.name || cr.name || "ClipNest Creator",
+            targetHandle: meta.handle || cr.user || targetId,
+            targetPhotoUrl: meta.photoUrl || cr.photoUrl || "",
+            createdAtMs: meta.at || 0
+          };
+        });
+
+        var followers = Object.keys(incomingByUser).map(function (fid) {
+          var rel = incomingByUser[fid];
+          return {
+            userId: rel.followerId,
+            displayName: rel.followerName || "ClipNest Creator",
+            handle: rel.followerHandle || "",
+            photoUrl: rel.followerPhotoUrl || "",
+            followsYou: true,
+            youFollow: Boolean(outgoingByUser[rel.followerId]),
+            connectedAtMs: rel.createdAtMs || 0
+          };
+        }).sort(function (a, b) {
+          if (a.youFollow !== b.youFollow) return a.youFollow ? 1 : -1;
+          if (b.connectedAtMs !== a.connectedAtMs) return b.connectedAtMs - a.connectedAtMs;
+          return a.displayName.toLowerCase().localeCompare(b.displayName.toLowerCase());
+        });
+
+        var followBackCandidates = followers.filter(function (u) { return !u.youFollow; });
+        var friends = followers.filter(function (u) { return u.youFollow; });
+
+        var following = Object.keys(outgoingByUser).map(function (tid) {
+          var rel = outgoingByUser[tid];
+          return {
+            userId: rel.targetId,
+            displayName: rel.targetName || "ClipNest Creator",
+            handle: rel.targetHandle || "",
+            photoUrl: rel.targetPhotoUrl || "",
+            followsYou: Boolean(incomingByUser[rel.targetId]),
+            youFollow: true,
+            connectedAtMs: rel.createdAtMs || 0
+          };
+        }).sort(function (a, b) {
+          if (b.connectedAtMs !== a.connectedAtMs) return b.connectedAtMs - a.connectedAtMs;
+          return a.displayName.toLowerCase().localeCompare(b.displayName.toLowerCase());
+        });
+
+        return {
+          followers: followers,
+          followBackCandidates: followBackCandidates,
+          friends: friends,
+          following: following
+        };
+      }
+
+      function decodeFollowDoc(doc) {
+        if (!doc || !doc.fields) return null;
+        var f = doc.fields;
+        var str = function (k) { return (f[k] && f[k].stringValue) ? String(f[k].stringValue) : ""; };
+        var ts = (f.createdAt && f.createdAt.timestampValue) ? Date.parse(f.createdAt.timestampValue) : 0;
+        var followerId = str("followerId");
+        var targetId = str("targetId");
+        if (!followerId || !targetId) return null;
+        return {
+          id: followerId + "_" + targetId,
+          followerId: followerId,
+          targetId: targetId,
+          followerName: str("followerName") || "ClipNest Creator",
+          followerPhotoUrl: str("followerPhotoUrl"),
+          targetName: str("targetName") || "ClipNest Creator",
+          targetPhotoUrl: str("targetPhotoUrl"),
+          createdAtMs: isNaN(ts) ? 0 : ts
+        };
+      }
+
+      function getFreshFirebaseIdTokenWeb() {
+        return new Promise(function (resolve) {
+          try {
+            if (window.firebaseAuthInstance && window.firebaseAuthInstance.currentUser) {
+              window.firebaseAuthInstance.currentUser.getIdToken().then(resolve).catch(function () { resolve(""); });
+              return;
+            }
+            if (typeof firebaseAuthInstance !== "undefined" && firebaseAuthInstance && firebaseAuthInstance.currentUser) {
+              firebaseAuthInstance.currentUser.getIdToken().then(resolve).catch(function () { resolve(""); });
+              return;
+            }
+          } catch (_) {}
+          resolve((state.authUser && state.authUser.idToken) || "");
+        });
+      }
+
+      function syncFollowRelationsFromFirestore(force) {
+        var uid = currentFirebaseUidWeb();
+        if (!uid) return Promise.resolve();
+        var now = Date.now();
+        if (state.followSyncInFlight) return Promise.resolve();
+        if (!force && state.followLastSyncAt && (now - state.followLastSyncAt) < 45000) return Promise.resolve();
+        state.followSyncInFlight = true;
+        return getFreshFirebaseIdTokenWeb().then(function (idToken) {
+          if (!idToken) return;
+          var qUrl = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.project) +
+            "/databases/" + encodeURIComponent(cfg.database) + "/documents:runQuery";
+          var headers = { "Content-Type": "application/json", "Authorization": "Bearer " + idToken };
+          function queryField(fieldName) {
+            return fetch(qUrl, {
+              method: "POST",
+              headers: headers,
+              body: JSON.stringify({
+                structuredQuery: {
+                  from: [{ collectionId: "follows" }],
+                  where: { fieldFilter: { field: { fieldPath: fieldName }, op: "EQUAL", value: { stringValue: uid } } },
+                  limit: 200
+                }
+              })
+            }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+          }
+          return Promise.all([queryField("targetId"), queryField("followerId")]).then(function (results) {
+            var byId = {};
+            results.forEach(function (rows) {
+              if (!Array.isArray(rows)) return;
+              rows.forEach(function (row) {
+                var rel = row && row.document ? decodeFollowDoc(row.document) : null;
+                if (rel) byId[rel.id] = rel;
+              });
+            });
+            state.followRelations = Object.keys(byId).map(function (k) { return byId[k]; });
+            state.followLastSyncAt = Date.now();
+            var followerCount = state.followRelations.filter(function (r) { return r.targetId === uid && r.followerId !== uid; }).length;
+            if (!state.profile) state.profile = {};
+            state.profile.followerCount = followerCount;
+            state.followRelations.forEach(function (r) {
+              if (r.followerId === uid && r.targetId !== uid) {
+                state.followedIds[r.targetId] = true;
+                if (!state.followedMeta) state.followedMeta = {};
+                state.followedMeta[r.targetId] = {
+                  name: r.targetName || "ClipNest Creator",
+                  handle: r.targetId,
+                  photoUrl: r.targetPhotoUrl || "",
+                  at: r.createdAtMs || 0
+                };
+              }
+            });
+            persistLocal();
+            if (state.activeTab === "PROFILE") renderProfile();
+            if (state.socialModalOpen) renderSocialManager();
+          });
+        }).finally(function () {
+          state.followSyncInFlight = false;
+        });
+      }
+
+      function toggleFollowWithSync(targetId, targetName, targetHandle, targetPhotoUrl, onDone) {
+        if (!targetId) return;
+        var uid = currentFirebaseUidWeb() || "local_user";
+        if (targetId === uid) return;
+        var wasFollowing = Boolean(state.followedIds[targetId]);
+        var cr = creatorById[targetId] || creatorByUser[targetHandle] || {};
+        var cleanName = String(targetName || cr.name || "ClipNest Creator").trim().slice(0, 60);
+        var cleanHandle = String(targetHandle || cr.user || targetId).trim();
+        var cleanPhoto = String(targetPhotoUrl || cr.photoUrl || "").trim().slice(0, 500);
+
+        if (!state.followedMeta) state.followedMeta = {};
+        if (wasFollowing) {
+          delete state.followedIds[targetId];
+          delete state.followedMeta[targetId];
+          state.followRelations = (state.followRelations || []).filter(function (r) {
+            return !(r.followerId === uid && r.targetId === targetId);
+          });
+        } else {
+          state.followedIds[targetId] = true;
+          state.followedMeta[targetId] = { name: cleanName, handle: cleanHandle, photoUrl: cleanPhoto, at: Date.now() };
+          if (currentFirebaseUidWeb()) {
+            state.followRelations = (state.followRelations || []).concat([{
+              id: uid + "_" + targetId,
+              followerId: uid,
+              targetId: targetId,
+              followerName: (state.profile && state.profile.name) || "ClipNest User",
+              followerPhotoUrl: (state.profile && state.profile.photoUrl) || "",
+              targetName: cleanName,
+              targetPhotoUrl: cleanPhoto,
+              createdAtMs: Date.now()
+            }]);
+          }
+        }
+        persistLocal();
+        renderHomeFeed();
+        if (state.activeTab === "PROFILE") renderProfile();
+        if (state.socialModalOpen) renderSocialManager();
+        if (onDone) onDone(!wasFollowing);
+
+        // Sync to Firestore follows/{uid}_{targetId} when signed in for real users
+        if (currentFirebaseUidWeb() && !isSeedCreatorIdWeb(targetId)) {
+          getFreshFirebaseIdTokenWeb().then(function (idToken) {
+            if (!idToken) return;
+            var docId = encodeURIComponent(uid + "_" + targetId);
+            var docUrl = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.project) +
+              "/databases/" + encodeURIComponent(cfg.database) + "/documents/follows/" + docId;
+            if (wasFollowing) {
+              fetch(docUrl, { method: "DELETE", headers: { "Authorization": "Bearer " + idToken } }).catch(function () {});
+            } else {
+              var fields = {
+                followerId: { stringValue: uid },
+                targetId: { stringValue: targetId },
+                followerName: { stringValue: String((state.profile && state.profile.name) || "ClipNest User").slice(0, 60) },
+                targetName: { stringValue: cleanName },
+                createdAt: { timestampValue: new Date().toISOString() }
+              };
+              if (state.profile && state.profile.photoUrl && isSafeHttpUrl(state.profile.photoUrl)) {
+                fields.followerPhotoUrl = { stringValue: String(state.profile.photoUrl).slice(0, 500) };
+              }
+              if (cleanPhoto && isSafeHttpUrl(cleanPhoto)) {
+                fields.targetPhotoUrl = { stringValue: cleanPhoto };
+              }
+              fetch(docUrl, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
+                body: JSON.stringify({ fields: fields })
+              }).catch(function () {});
+            }
+          });
+        }
+      }
+
+      function renderSocialManager() {
+        var tabsEl = document.getElementById("social-mgr-tabs");
+        var listEl = document.getElementById("social-mgr-list");
+        if (!tabsEl || !listEl) return;
+        var snap = buildSocialConnectionsWeb();
+        var tabs = [
+          { id: "FOLLOWERS", label: "Followers (" + snap.followers.length + ")", notify: false },
+          { id: "FOLLOW_BACK", label: "Follow Back (" + snap.followBackCandidates.length + ")", notify: snap.followBackCandidates.length > 0 },
+          { id: "FRIENDS", label: "Friends (" + snap.friends.length + ")", notify: false },
+          { id: "FOLLOWING", label: "Following (" + snap.following.length + ")", notify: false }
+        ];
+        tabsEl.innerHTML = "";
+        tabs.forEach(function (t) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "social-tab-pill" + (state.socialActiveTab === t.id ? " active" : (t.notify ? " notify" : ""));
+          b.textContent = t.label;
+          b.onclick = function () { state.socialActiveTab = t.id; renderSocialManager(); };
+          tabsEl.appendChild(b);
+        });
+
+        var activeList = state.socialActiveTab === "FOLLOW_BACK" ? snap.followBackCandidates
+          : state.socialActiveTab === "FRIENDS" ? snap.friends
+          : state.socialActiveTab === "FOLLOWING" ? snap.following
+          : snap.followers;
+
+        listEl.innerHTML = "";
+        if (!activeList.length) {
+          var emptyMap = {
+            FOLLOWERS: ["No followers yet", "When creators or viewers follow you, they will show up here."],
+            FOLLOW_BACK: ["All caught up", "You have followed back everyone who follows you."],
+            FRIENDS: ["No friends yet", "Follow your followers back to add them to your Friends list."],
+            FOLLOWING: ["Not following anyone yet", "Explore creators on Home and tap Follow to connect."]
+          };
+          var ePair = emptyMap[state.socialActiveTab] || emptyMap.FOLLOWERS;
+          listEl.innerHTML = '<div class="social-empty"><strong>' + escapeText(ePair[0]) + '</strong><span>' + escapeText(ePair[1]) + '</span></div>';
+          return;
+        }
+
+        activeList.forEach(function (u) {
+          var row = document.createElement("div");
+          row.className = "social-user-row";
+          var chipHtml = "";
+          if (u.followsYou && u.youFollow) chipHtml = '<span class="social-rel-chip mutual">Friends</span>';
+          else if (u.followsYou) chipHtml = '<span class="social-rel-chip">Follows you</span>';
+          else chipHtml = '<span>Following</span>';
+
+          var av = document.createElement("span");
+          av.className = "avatar-circle";
+          applyAvatarEl(av, u.displayName, u.photoUrl);
+
+          var meta = document.createElement("div");
+          meta.className = "social-user-meta";
+          meta.innerHTML = '<div class="social-user-name">' + escapeText(u.displayName) + '</div><div class="social-user-sub">' + chipHtml + '</div>';
+
+          var act = document.createElement("button");
+          act.type = "button";
+          if (!u.youFollow) {
+            act.className = "social-act-btn primary";
+            act.textContent = "Follow Back";
+            act.onclick = function (ev) {
+              ev.stopPropagation();
+              toggleFollowWithSync(u.userId, u.displayName, u.handle || u.userId, u.photoUrl);
+            };
+          } else {
+            act.className = "social-act-btn muted";
+            act.textContent = u.followsYou ? "Remove" : "Following";
+            act.onclick = function (ev) {
+              ev.stopPropagation();
+              if (u.followsYou && !window.confirm("Remove " + u.displayName + " from Friends?")) return;
+              toggleFollowWithSync(u.userId, u.displayName, u.handle || u.userId, u.photoUrl);
+            };
+          }
+
+          row.appendChild(av);
+          row.appendChild(meta);
+          row.appendChild(act);
+          row.onclick = function () {
+            closeSocialManager(true);
+            openCreatorView(u.userId, u.displayName, u.handle || u.userId);
+          };
+          listEl.appendChild(row);
+        });
+      }
+
+      function openSocialManager(initialTab) {
+        if (!state.socialModalOpen) pushBackState("SOCIAL_MGR");
+        state.socialModalOpen = true;
+        state.socialActiveTab = initialTab || "FOLLOWERS";
+        var modal = document.getElementById("social-manager-modal");
+        if (modal) modal.classList.remove("hidden");
+        document.body.style.overflow = "hidden";
+        renderSocialManager();
+        syncFollowRelationsFromFirestore(false);
+      }
+
+      function closeSocialManager(fromPop) {
+        if (!state.socialModalOpen) return;
+        if (!fromPop) popUiHistory("SOCIAL_MGR");
+        state.socialModalOpen = false;
+        var modal = document.getElementById("social-manager-modal");
+        if (modal) modal.classList.add("hidden");
+        document.body.style.overflow = "";
+      }
+
       function renderProfile() {
         var p = state.profile;
         applyAvatarEl(document.getElementById("prompt-avatar"), p.name, p.photoUrl);
@@ -3393,9 +3780,16 @@
         updateProfileRewardCountdown();
         renderSecretRewardCard();
         fetchMySecretRewardWeb(false);
-        document.getElementById("stat-posts").textContent = String(state.userPosts.length);
-        document.getElementById("stat-following").textContent = String(Object.keys(state.followedIds).length);
-        document.getElementById("stat-liked").textContent = String(Object.keys(state.likedIds).length);
+        var snap = buildSocialConnectionsWeb();
+        var followersEl = document.getElementById("stat-followers");
+        var followingEl = document.getElementById("stat-following");
+        var friendsEl = document.getElementById("stat-friends");
+        var friendsBtn = document.getElementById("stat-friends-btn");
+        if (followersEl) followersEl.textContent = String(snap.followers.length);
+        if (followingEl) followingEl.textContent = String(snap.following.length);
+        if (friendsEl) friendsEl.textContent = String(snap.friends.length);
+        if (friendsBtn) friendsBtn.classList.toggle("highlight", snap.friends.length > 0);
+        syncFollowRelationsFromFirestore(false);
         var c = document.getElementById("profile-posts-list");
         var arr = state.userPosts.filter(function (x) { return state.profileSubTab === "ALL" || (state.profileSubTab === "REELS" ? x.postType === "SHORT" : x.postType !== "SHORT"); });
         c.innerHTML = arr.length ? "" : '<div class="empty-state">No clips published yet. Tap <strong>+ Share Video</strong> to add your first clip!</div>';
@@ -3436,7 +3830,8 @@
         var cr = creatorById[creatorId] || creatorByUser[fallbackUser];
         var display = (cr && cr.name) || fallbackName || "ClipNest Creator";
         var handle = (cr && cr.user) || fallbackUser || "creator";
-        applyAvatarEl(document.getElementById("creator-avatar"), display, (cr && cr.photoUrl) || "");
+        var photo = (cr && cr.photoUrl) || "";
+        applyAvatarEl(document.getElementById("creator-avatar"), display, photo);
         applyCoverEl(document.getElementById("creator-cover-img"), (cr && cr.coverUrl) || "");
         document.getElementById("creator-name").textContent = display;
         document.getElementById("creator-handle").textContent = "@" + handle;
@@ -3444,7 +3839,7 @@
         var fb = document.getElementById("creator-follow-btn");
         function syncF() { fb.textContent = state.followedIds[creatorId] ? "Following ✓" : "Follow"; fb.className = state.followedIds[creatorId] ? "btn-gray" : "btn-primary"; }
         syncF();
-        fb.onclick = function () { if (state.followedIds[creatorId]) delete state.followedIds[creatorId]; else state.followedIds[creatorId] = true; persistLocal(); syncF(); renderHomeFeed(); renderProfile(); };
+        fb.onclick = function () { toggleFollowWithSync(creatorId, display, handle, photo, syncF); };
         document.getElementById("creator-copy-link-btn").onclick = function () { copyText(window.location.origin + window.location.pathname + "?u=" + encodeURIComponent(handle), "Channel link copied"); };
         var list = document.getElementById("creator-posts-list"); list.innerHTML = "";
         state.allPosts.filter(function (p) { return p.authorId === creatorId || p.authorUsername === handle; }).forEach(function (p) {
@@ -3554,7 +3949,7 @@
         var wf = document.getElementById("watch-follow-btn");
         function syncWF() { wf.textContent = state.followedIds[post.authorId] ? "Following" : "Follow"; wf.className = state.followedIds[post.authorId] ? "btn-gray" : "btn-primary"; }
         syncWF();
-        wf.onclick = function () { if (state.followedIds[post.authorId]) delete state.followedIds[post.authorId]; else state.followedIds[post.authorId] = true; persistLocal(); syncWF(); renderHomeFeed(); };
+        wf.onclick = function () { toggleFollowWithSync(post.authorId, post.authorName, post.authorUsername, post.authorPhotoUrl, syncWF); };
         document.getElementById("watch-yt-link-btn").onclick = function () { window.open("https://www.youtube.com/watch?v=" + post.youtubeVideoId, "_blank", "noopener"); };
         document.getElementById("watch-creator-tap").onclick = function () {
           minimizeWatchToMini(true);
@@ -5513,7 +5908,7 @@
           rebuildAllPosts();
           state.visibleLongCount = PAGE_SIZE;
           renderHomeFeed();
-          if (state.activeTab === "PROFILE") renderProfile();
+          if (state.activeTab === "PROFILE") { syncFollowRelationsFromFirestore(true); renderProfile(); }
           if (state.activeTab === "HOME") window.scrollTo({ top: 0, behavior: "smooth" });
           document.getElementById("refresh-bar").classList.add("hidden");
           showToast("Refresh ClipNest");
@@ -5525,6 +5920,11 @@
       document.getElementById("btn-refresh").onclick = manualRefresh;
       document.getElementById("profile-refresh-btn").onclick = manualRefresh;
       document.getElementById("settings-sync-now").onclick = manualRefresh;
+      document.getElementById("stat-followers-btn").onclick = function () { openSocialManager("FOLLOWERS"); };
+      document.getElementById("stat-following-btn").onclick = function () { openSocialManager("FOLLOWING"); };
+      document.getElementById("stat-friends-btn").onclick = function () { openSocialManager("FRIENDS"); };
+      document.getElementById("social-mgr-back-btn").onclick = function () { closeSocialManager(false); };
+      document.getElementById("social-mgr-refresh-btn").onclick = function () { syncFollowRelationsFromFirestore(true).then(function () { renderSocialManager(); showToast("Refresh ClipNest"); }); };
       document.getElementById("btn-toggle-search").onclick = function () {
         var dr = document.getElementById("search-drawer");
         var opening = dr.classList.contains("hidden");
@@ -5968,11 +6368,9 @@
       }
       function verifyOrBindWebDeviceAccount(info, idToken) {
         var uid = String((info && info.uid) || "").trim();
-        var email = String((info && info.email) || "").trim().toLowerCase();
-        var isAdmin = email === ADMIN_EMAIL && Boolean(info && info.emailVerified);
         if (!uid) return Promise.resolve({ allowed: true });
         var sec = readWebAuthSec();
-        if (!isAdmin && sec.boundUid && sec.boundUid !== uid) {
+        if (sec.boundUid && sec.boundUid !== uid) {
           return Promise.resolve({ allowed: false, message: WEB_DUP_DEVICE_MSG });
         }
         if (!idToken) {
@@ -6000,7 +6398,6 @@
                   writeWebAuthSec(c);
                   return { allowed: true };
                 }
-                if (isAdmin) return { allowed: true };
                 var c2 = readWebAuthSec();
                 c2.boundUid = ownerId;
                 writeWebAuthSec(c2);
@@ -6025,16 +6422,15 @@
                   writeWebAuthSec(c3);
                   return { allowed: true };
                 }
-                if (isAdmin) return { allowed: true };
                 return { allowed: false, message: WEB_DUP_DEVICE_MSG };
               }).catch(function () {
-                return { allowed: (sec.boundUid === uid || isAdmin || !sec.boundUid) };
+                return { allowed: (sec.boundUid === uid || !sec.boundUid) };
               });
             }
-            return { allowed: (sec.boundUid === uid || isAdmin) };
+            return { allowed: (sec.boundUid === uid) };
           });
         }).catch(function () {
-          return { allowed: (sec.boundUid === uid || isAdmin) };
+          return { allowed: (sec.boundUid === uid) };
         });
       }
 
